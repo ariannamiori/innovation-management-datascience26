@@ -10,7 +10,8 @@ patstat:
   env: PROD            # PATSTAT database on TIP: TEST is small and fast (to develop), PROD is complete (final numbers)
   chunk: 5000          # ids per IN (...) query: keeps every query small enough for TIP
 
-families_csv: data/families.csv   # Step 0 output, read by every later step; one required column: docdb_family_id
+families_csv: data/dataset_V6.csv   # Step 0 output, read by every later step; one required column: docdb_family_id
+                                    # (V6: one row per family, 28,388 families; data/families.csv = the earlier v4 list)
 
 years:                       # (not used yet: Step 1)
   first: 2000                # first priority year described
@@ -27,7 +28,8 @@ competition:                 # Step 2 (shortlist rule, also used by Step 3 while
   min_families: 5            # a firm needs at least this many families in the window to be scored (10 left only 6 firms)
 
 present_score:               # Step 3 · src/03_present_score.py · every choice explained in docs/03_present_score.md
-  firms_csv: outputs/tables/firms_to_score.csv   # Step 2 shortlist; while it does not exist: the largest portfolios
+  firms_csv: config/firms_to_score.csv   # the quadrant's firms, shared by Steps 3-5 (column firm; group and why explain
+                                         # each pick): active and exited Step 3 incumbents + the 5 best Step 4 Visionaries
   output_csv: outputs/tables/present_scores.csv  # the scores; present_scores_robustness.csv is written next to it
   window: [2010, 2019]       # priority years scored: old enough to be decided and cited (2018 covered only 13 % of families)
   last_citation_year: 2025   # last complete year of citations in the PATSTAT edition
@@ -40,10 +42,43 @@ present_score:               # Step 3 · src/03_present_score.py · every choice
   weights: {volume: 0.25, influence: 0.25, success: 0.25, globalization: 0.25}   # equal: no indicator preferred a priori
   method: mean               # mean: each indicator / its mean, 100 = average firm · rrf: reciprocal rank fusion
 
-future_score:                # (not used yet: Step 4)
-  publication_years: [2025, 2026]   # "the last 1-2 years of published applications"
-  backtest_freeze_year: 2015        # compute the score with data up to T only...
-  backtest_outcome_years: 5         # ...and compare with what happened in the next N years
+future_score:                # Step 4 · src/04_future_score.py · every choice explained in docs/04_future_score.md
+  output_csv: outputs/tables/future_scores.csv   # shortlist scores; _all, _robustness, _backtest(_firms) written next to it
+  figure: outputs/figures/step4_backtest.png
+  publication_years: 2              # score the families first published in the last N years of the data ("last 1-2 years")
+  data_cutoff: null                 # last publication year of the PATSTAT edition; null = the latest year found in the data
+  completeness_lag: 3               # priority years after cutoff - lag are truncated (= cutoff 2026 - years.last_complete 2023)
+  keep_ipr: [PI]                    # inventions only, as in Step 3
+  # --- ingredients (each one a percentile among the families scored together, then a weighted mean)
+  weights: learned                  # learned = non-negative least squares on the back-test's tuning years (below);
+                                    # or fixed, e.g. {originality: 1, recombination: 1, hot_subfield: 1, text_novelty: 1,
+                                    #                 family_size: 1, cpc_groups: 1}
+  cpc_level: group                 # CPC level for recombination and hot subfields: group (H01M10) or subclass (H01M)
+  cpc_dating: ipc_own_office        # which codes are known at T (scope, recombination, hot subfield). Chosen BEFORE seeing
+                                    # its results, as the only complete and leak-free option:
+                                    #   ipc_own_office = IPC each office gave its own application, dated by its publication
+                                    #   action_date    = CPC by allocation date (tls225): hides codes (22% of 2014 families with any)
+                                    #   application    = CPC per application (tls224): leaks codes given later to the family
+  min_cited: 2                      # originality needs at least N cited families (else missing -> neutral)
+  hot_window: 3                     # growth of a CPC group: last N complete years vs the N before, minus the sector's growth
+  min_group_families: 3             # groups with fewer families in the 2N years are too noisy to call hot
+  text_encoder: tfidf               # tfidf (transparent, Kelly et al. 2021) or a sentence-transformers model,
+                                    # e.g. graziasveva93/sbert-adapt-ub (tutorial 2); null = skip text novelty
+  text_lookback: 5                  # prior art = sector families with priority in the N years before the focal one
+  text_top_k: 5                     # novelty = 1 - mean similarity to the k closest prior families
+  # --- from families to firms
+  min_recent_families: 3            # a firm needs N recent families to be scored (all-firms table and back-test)
+  shrinkage: 3                      # firm quality pulled towards 100 as if it had N extra average families
+  momentum_weight: 0                # firm score = (1 - w) x quality + w x 100 x momentum; 0: in the back-test momentum
+                                    # ANTI-predicted later filings (rho -0.39, 51 firm-years), so it is reported only
+  inactive_gap: 5                  # a firm with no recent family is placed N points below the lowest active firm
+  momentum_past_years: 4            # momentum = recent filing rate / rate of the N years before, relative to the sector
+  momentum_cap: 3                   # a newcomer's momentum is capped (0 past families would make it infinite)
+  # --- back-test (kickoff: "prove it works"): each family scored with the data up to its own publication year T
+  backtest_years: [2014, 2020]      # T = first publication year of the families back-tested (2020 + 5 = last citation year)
+  tune_last_year: 2017              # weights learned on T <= 2017, judged on T = 2018-2020 only (no overfitting)
+  backtest_outcome_years: 5         # outcomes over T+1..T+5: forward citations, new offices, grant; firms: later filings
+  bootstrap: 500                    # resamples for the confidence intervals of the correlations
 
 quadrant:                    # (not used yet: Step 5)
   split: median              # where the axes are cut: median of the scored firms (or 100 = average)
