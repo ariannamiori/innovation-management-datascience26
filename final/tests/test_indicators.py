@@ -141,11 +141,30 @@ def test_deterministic():
     assert firms_of(names) == firms_of(list(reversed(names)))
 
 
-# --------------------------------------------------------------------------- Step 4 · future score
+# --------------------------------------------------------------------------- Step 3 · present score
 import importlib  # noqa: E402
 
 import numpy as np  # noqa: E402
 
+ps = importlib.import_module("03_present_score")       # module name starts with a digit
+STATE = {"state_words": ["STATE GRID", "POWER GRID", "POWER SUPPLY BUREAU"], "state_firms": {"NARI": "State Grid subsidiary"}}
+
+
+def test_state_firms_by_word_in_the_label_or_by_the_list():
+    firms = ["STATE GRID", "GUANGDONG POWER GRID", "SHENZHEN POWER SUPPLY BUREAU", "NARI", "ABB",
+             "SUNGROW", "GOODWE POWER SUPPLY TECHNOLOGY"]
+    out = ps.state_firms(firms, STATE)
+    assert list(out) == ["STATE GRID", "GUANGDONG POWER GRID", "SHENZHEN POWER SUPPLY BUREAU", "NARI"]
+    assert out["NARI"] == "State Grid subsidiary" and out["STATE GRID"] == "name contains STATE GRID"
+
+
+def test_state_firms_are_never_scored():
+    n = pd.Series({"STATE GRID": 600, "PANASONIC": 100, "NARI": 50, "NEC": 40, "SONY": 3})
+    cfg = {**STATE, "firms_csv": None, "n_firms": 2, "min_families": 5}
+    assert ps.select_firms(n, cfg, ps.state_firms(n.index, cfg)) == ["PANASONIC", "NEC"]
+
+
+# --------------------------------------------------------------------------- Step 4 · future score
 fs = importlib.import_module("04_future_score")        # module name starts with a digit
 
 

@@ -1,12 +1,12 @@
 # Technical appendix · Step 3 · Present score
 
-Code: `src/03_present_score.py` · Parameters: `config/sector.yaml` · Input: `data/families.csv` (Step 0), `outputs/tables/firm_map.csv` (`src/harmonize_firms.py`), PATSTAT on TIP · Output: `outputs/tables/present_scores.csv`, `outputs/tables/present_scores_robustness.csv`
+Code: `src/03_present_score.py` · Parameters: `config/sector.yaml` · Input: `data/dataset_V6.csv` (Step 0), `outputs/tables/firm_map.csv` (`src/harmonize_firms.py`), PATSTAT on TIP · Output: `outputs/tables/present_scores.csv`, `outputs/tables/present_scores_robustness.csv`, `outputs/tables/present_scores_excluded.csv`
 
 ## What it does
 
 The present score ranks the sector's main firms by the value of their patents today (the y-axis of the Magic Quadrant, "ability to execute"). It follows tutorial 4 and the four criteria of Clarivate's *Top 100 Global Innovators*.
 
-1. **Data.** For the 6,838 families of the sector, the script queries PATSTAT for:
+1. **Data.** For the 28,388 families of the sector (dataset V6), the script queries PATSTAT for:
    - the applications (`tls201`)
    - their CPC codes (`tls224`)
    - the applicants (`tls207` with `applt_seq_nr > 0`, joined to `tls206`)
@@ -17,7 +17,7 @@ The present score ranks the sector's main firms by the value of their patents to
    - its main CPC subclass, the most frequent one, ignoring the Y tags.
 3. **Window.** Only families with a priority year in the window are scored.
 4. **Firms.** Applicants that are companies are mapped to firms with `firm_of` (the firm map). A family filed by two firms counts fully for each (full counting).
-5. **Who is scored.** The Step 2 shortlist; while it does not exist, the largest firms with at least `min_families` families in the window.
+5. **Who is scored.** Only firms that Enel can buy or partner with: no state firms and no universities (the lecturer's rule for the client). The Step 2 shortlist; while it does not exist, the largest such firms with at least `min_families` families in the window (next section but one: *Firms Enel can buy or partner with*).
 6. **Indicators.** Four per firm (next section).
 7. **Score.** Each indicator is divided by its mean over the scored firms and the results are combined with the weights: **100 = the average scored firm**.
 8. **Robustness.** The ranking is recomputed under other choices and compared with ours (Spearman rank correlation).
@@ -35,12 +35,15 @@ The present score ranks the sector's main firms by the value of their patents to
 
 | Variable | Value | What it does | Why this value |
 |---|---|---|---|
-| `families_csv` | `data/families.csv` | the sector's families | the Step 0 output |
+| `families_csv` | `data/dataset_V6.csv` | the sector's families | the Step 0 output (V6: one row per family) |
 | `patstat.env` | `PROD` | PATSTAT database on TIP | TEST is a small sample with almost no citations between patents |
 | `patstat.chunk` | 5000 | ids per `IN (...)` query | keeps each query small enough for TIP |
 | `competition.n_firms_to_score` | 15 | how many firms are scored without a shortlist | enough firms to fill the quadrant |
 | `competition.min_families` | 5 | minimum families in the window to be scored | with 10, only 6 firms qualified (see below) |
-| `present_score.firms_csv` | `outputs/tables/firms_to_score.csv` | the Step 2 shortlist | the firms chosen in Step 2; while it is missing, the largest portfolios |
+| `investable.sector` | `COMPANY` | applicants whose `psn_sector` is exactly COMPANY | drops universities, hospitals and public bodies, also in mixed labels such as COMPANY UNIVERSITY (16 of 6,656 names) |
+| `investable.state_words` | STATE GRID, POWER GRID, POWER SUPPLY BUREAU, ELECTRIC POWER RESEARCH | a firm whose label contains one is a state firm | these words name the two Chinese state grids, their local branches and their research institutes |
+| `investable.state_firms` | 8 firms, each with its owner | state firms whose name does not show it | checked by hand for every firm that would otherwise be scored |
+| `present_score.firms_csv` | `config/firms_to_score.csv` | the quadrant's firm list, shared with Steps 4-5 | removed while Steps 3-4 are redone on dataset V6 (the old list held 5 state firms); without it, the largest investable portfolios are scored |
 | `present_score.output_csv` | `outputs/tables/present_scores.csv` | where the scores are written | the robustness table is written next to it |
 | `present_score.window` | 2010–2019 | priority years scored | old enough to be examined and cited; the 2010–2018 window held only 13 % of the families |
 | `present_score.last_citation_year` | 2025 | last complete year of citations in the PATSTAT edition | the data end in 2026, so 2026 is incomplete |
@@ -59,7 +62,7 @@ The present score ranks the sector's main firms by the value of their patents to
   - The DOCDB family is the unit, and its year is the earliest priority year, the date closest to the invention.
   - PATSTAT dummy applications (`appln_id` ≥ 900,000,000) are dropped.
 - **Firms.**
-  - Only applicants whose `psn_sector` contains COMPANY are firms.
+  - Only applicants whose `psn_sector` is exactly COMPANY are firms (config `investable.sector`).
   - Co-owned families count fully for each owner.
 - **Influence.**
   - A family citing itself is dropped; citations from the same firm count, as in the OECD indicators.
@@ -70,6 +73,17 @@ The present score ranks the sector's main firms by the value of their patents to
   - Pending applications count as not granted, which is one reason the window stops at 2019.
 - **Missing values.** A firm without a value for an indicator (e.g. no decided application) gets the average of the scored firms, so a missing value counts as neutral. `success_n_apps` shows how many decisions each success rate rests on.
 
+## Firms Enel can buy or partner with
+
+The lecturer's rule for the client: a firm that Enel cannot buy or partner with is not a target, so it is not scored. This leaves out **universities** and **state firms**.
+
+- **Universities and public bodies.** PATSTAT gives each applicant a sector (`psn_sector`). Only COMPANY is kept. Universities were already out; the change to "exactly COMPANY" also drops mixed labels such as COMPANY UNIVERSITY or COMPANY GOV NON-PROFIT.
+- **State firms.** PATSTAT does not say who owns a company: State Grid is tagged COMPANY like Panasonic. Two simple rules find them:
+  1. **A word in the firm label.** STATE GRID, POWER GRID, POWER SUPPLY BUREAU and ELECTRIC POWER RESEARCH appear only in the names of the Chinese state grids, their branches and their institutes. Only the firm label is read: some applicant names of private firms contain these words (ABB POWER GRIDS, SUNGROW POWER SUPPLY). POWER SUPPLY on its own is not used, because it also names private makers such as GOODWE POWER SUPPLY TECHNOLOGY.
+  2. **A short list** (`investable.state_firms`), for state groups whose name does not show it. We checked the owner of every firm that would otherwise be scored. These are NARI and Global Energy Interconnection (State Grid), Xuji and Xuchang XJ Software (China Electrical Equipment Group), Huaneng, State Grid Shanghai (SHANGHAI MUNICIPAL ELECTRIC POWER), KEPCO (KOREA ELECTRIC POWER) and PowerChina (a Step 4 candidate).
+- **What changes.** The excluded firms still count in the sector: they stay in the denominator of volume and in the citation cohorts. They are only never scored. `present_scores_excluded.csv` lists them with their families and the reason.
+- **Effect on dataset V6** (2010–2019, from the name export): 45 state firms hold 850 of the 4,491 window families with a company applicant. Five of the 15 largest portfolios drop out: State Grid (641), NARI (54), Xuji (38), KEPCO (36) and Guangdong Power Grid (33).
+
 ## How the configuration was chosen
 
 | Run | Settings | Families in window | Firms scored | What we saw |
@@ -77,7 +91,8 @@ The present score ranks the sector's main firms by the value of their patents to
 | 1 | 2010–2018, success on EP, min 10, linear volume | 924 | 6 | Only 13 % of the families fall in the window, because the sector grew after 2019. Only 5 % of families have an EP filing, so success rested on 0–22 decisions: State Grid had none, LSIS had 0 of 6. Without volume, the ranking correlates only 0.60 with ours. |
 | 2 | 2010–2019, all offices, min 5, linear volume | 1,162 | 15 | Success now rests on 8–185 decisions per firm. State Grid scored 261, about 190 points of it from volume. LS Electric appeared three times, which led to a manual merge in the firm map (`docs/harmonize_firms.md`). |
 | 3 | run 2 + log volume + LS merge | 1,162 | 15 | Samsung SDI 1st, Kobe Steel 2nd, State Grid 3rd (120 points instead of 261); LS ELECTRIC is one firm (30 families, 6th). The ranking is robust: Spearman 0.83–0.98 against every variant (without each indicator, rrf, linear volume). Bosch now appeared twice (its Chinese name at 4th), which led to the Bosch and GS Yuasa merges. |
-| 4 (current) | run 3 + Bosch and GS Yuasa merges | 1,162 | 15 | Each company now appears once. Bosch and GS Yuasa keep exactly their run-3 values: their Chinese- and Japanese-name filings belong to the same families, so the merges remove duplicates without adding data. Sanyo Electric enters at 13th. Spearman 0.84–0.98 against every variant. |
+| 4 | run 3 + Bosch and GS Yuasa merges | 1,162 | 15 | Each company now appears once. Bosch and GS Yuasa keep exactly their run-3 values: their Chinese- and Japanese-name filings belong to the same families, so the merges remove duplicates without adding data. Sanyo Electric enters at 13th. Spearman 0.84–0.98 against every variant. |
+| 5 (current) | dataset V6, firm map without manual merges, no state firms, no shortlist (15 largest investable) | | 15 | Results of the TIP run to add. |
 
 ## Outputs
 
@@ -95,6 +110,8 @@ The present score ranks the sector's main firms by the value of their patents to
 | `score` | present score (100 = average scored firm) |
 | `rank` | rank by score |
 
+`outputs/tables/present_scores_excluded.csv` has one row per state firm left out: `firm`, `families` (in the window), `why` (the word in its name, or the owner from the config list).
+
 `outputs/tables/present_scores_robustness.csv` gives the rank of each firm under seven settings:
 - ours;
 - without each of the four indicators in turn;
@@ -109,8 +126,9 @@ The run prints the Spearman correlation of each with our ranking.
 - **Success across offices.** Success at all offices mixes the grant practices of different offices. EP alone would be one standard, but it covers only 5 % of this sector.
 - **Firm map.** The firm map sees only names; it has no manual merges.
   - The manual merges of runs 2–3 (LS ELECTRIC, Bosch, GS Yuasa) were removed for dataset V6. A rename or a name written only in Chinese or Japanese now stays a separate firm, e.g. LSIS and LS ELECTRIC.
-  - Subsidiaries whose names do not show their owner are scored as separate firms: NARI (State Grid, 7th), Sanyo Electric (Panasonic, 13th), Xuji (China Electrical Equipment Group, 11th), Guizhou Power Grid (China Southern Power Grid, 12th) (`docs/harmonize_firms.md`).
+  - Subsidiaries whose names do not show their owner are scored as separate firms, e.g. Sanyo Electric (Panasonic) (`docs/harmonize_firms.md`).
 - **Thin portfolios.** The leader, Samsung SDI, rests on 12 families, and several scored firms on 6–9. Their rates (`success_n_apps`: 6–40 decisions) are less stable than those of the largest firms.
+- **State firms.** The word rule and the list find the state firms among the largest portfolios. Smaller state firms below the cut were not checked one by one, and are only left out if their label has a state word. KEPCO is listed: the Korean state holds the majority, although part of it trades on the stock market.
 - **Recent families.** Families first published after 2020 have no complete citation window. They count for volume, success and globalization, but not for influence.
 
 ## How to run

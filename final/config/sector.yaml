@@ -27,9 +27,26 @@ competition:                 # Step 2 (shortlist rule, also used by Step 3 while
   n_firms_to_score: 15       # how many firms are scored: enough to fill the quadrant
   min_families: 5            # a firm needs at least this many families in the window to be scored (10 left only 6 firms)
 
+investable:                  # who can be scored (Steps 3-5): only firms Enel can buy or partner with (lecturer, 2026-12-08)
+  sector: COMPANY            # psn_sector must be exactly COMPANY: no universities, hospitals, public bodies or mixed labels
+                             # (COMPANY UNIVERSITY, COMPANY GOV NON-PROFIT); individuals were never scored
+  state_words: [STATE GRID, POWER GRID, POWER SUPPLY BUREAU, ELECTRIC POWER RESEARCH]   # in a firm label = a state grid
+                             # company, a local branch or a research institute (State Grid, China Southern Power Grid);
+                             # POWER SUPPLY alone would also catch private makers (GOODWE POWER SUPPLY TECHNOLOGY)
+  state_firms:               # state-owned groups whose name does not show it (checked for every firm that would be scored)
+    NARI: State Grid subsidiary
+    XUJI: China Electrical Equipment Group (central SOE)
+    XUCHANG XJ SOFTWARE TECHNOLOGY: Xuji subsidiary
+    HUANENG: China Huaneng Group (central SOE)
+    GLOBAL ENERGY INTERCONNECTION: State Grid research institute
+    SHANGHAI MUNICIPAL ELECTRIC POWER: State Grid Shanghai
+    KOREA ELECTRIC POWER: KEPCO, majority owned by the Korean state
+    POWERCHINA BEIJING ENGINEERING: Power Construction Corporation of China (central SOE)
+
 present_score:               # Step 3 · src/03_present_score.py · every choice explained in docs/03_present_score.md
   firms_csv: config/firms_to_score.csv   # the quadrant's firms, shared by Steps 3-5 (column firm; group and why explain
-                                         # each pick): active and exited Step 3 incumbents + the 5 best Step 4 Visionaries
+                                         # each pick). Missing while Steps 3-4 are redone on dataset V6: Step 3 then
+                                         # scores the n_firms_to_score largest investable portfolios
   output_csv: outputs/tables/present_scores.csv  # the scores; present_scores_robustness.csv is written next to it
   window: [2010, 2019]       # priority years scored: old enough to be decided and cited (2018 covered only 13 % of families)
   last_citation_year: 2025   # last complete year of citations in the PATSTAT edition

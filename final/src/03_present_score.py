@@ -5,17 +5,19 @@ Team 27 · Utility-scale energy storage · client Enel
 What it does
     1. reads the sector's patent families (Step 0 output, one column `docdb_family_id`)
     2. fetches from PATSTAT: applications, CPC codes, applicants, forward citations
-    3. keeps the scoring window and the firms with the most families
+    3. keeps the scoring window and the firms with the most families that Enel can buy or partner with
+       (no state firms, no universities: config `investable`)
     4. computes four indicators per firm: volume, influence, success, globalization
     5. combines them into one present score (y-axis of the Magic Quadrant: ability to execute, Step 5)
     6. checks how much the ranking depends on the weights
 
-Input   data/families.csv (Step 0): column `docdb_family_id`
+Input   data/dataset_V6.csv (Step 0, config `families_csv`): column `docdb_family_id`
         outputs/tables/firms_to_score.csv (Step 2): column `firm`, the companies to score;
         while it does not exist, the script scores the firms with the most families
-        config/sector.yaml: every parameter (sections patstat, present_score, competition)
+        config/sector.yaml: every parameter (sections patstat, investable, present_score, competition)
 Output  outputs/tables/present_scores.csv             one row per scored firm
         outputs/tables/present_scores_robustness.csv  rank of each firm under other weights
+        outputs/tables/present_scores_excluded.csv    state firms left out, with their families and why
 
 Runs on TIP (needs `epo.tipdata`). Method follows tutorial_4/40_present_value_score.ipynb.
 Firm names: psn_name -> firm with harmonize_firms.py (rules and justification: docs/harmonize_firms.md).
@@ -62,6 +64,9 @@ def build_config(path: str | Path = CONFIG_PATH) -> dict:
         log_volume=p["log_volume"],
         weights=p["weights"],
         method=p["method"],
+        sector=y["investable"]["sector"],
+        state_words=y["investable"]["state_words"],
+        state_firms=y["investable"]["state_firms"] or {},
     )
 
 
@@ -180,8 +185,23 @@ def describe_sample(apps: pd.DataFrame, fam: pd.DataFrame) -> None:
     print("Most frequent offices (applications):", apps.appln_auth.value_counts().head(6).to_dict(), "\n")
 
 
-def select_firms(n_families: pd.Series, cfg=CONFIG) -> list[str]:
-    """The firms to score: the given list (Step 2), or the largest portfolios."""
+def state_firms(firms, cfg=CONFIG) -> dict:
+    """The state firms Enel cannot buy or partner with: firm -> why. A firm is a state firm if it is in the
+    config list, or if its label contains a state word (STATE GRID, POWER GRID, ...). Only the label is read:
+    applicant names like ABB POWER GRIDS or SUNGROW POWER SUPPLY belong to private firms."""
+    out = {}
+    for firm in firms:
+        hits = [w for w in cfg["state_words"] if w in firm]
+        if firm in cfg["state_firms"]:
+            out[firm] = cfg["state_firms"][firm]
+        elif hits:
+            out[firm] = f"name contains {hits[0]}"
+    return out
+
+
+def select_firms(n_families: pd.Series, cfg=CONFIG, excluded=()) -> list[str]:
+    """The firms to score: the given list (Step 2), or the largest portfolios; never an excluded (state) firm."""
+    n_families = n_families.drop([f for f in excluded if f in n_families.index])
     firms_csv = cfg.get("firms_csv")
     if firms_csv and not Path(firms_csv).exists():
         print(f"No shortlist yet ({firms_csv}, Step 2): scoring the {cfg['n_firms']} largest portfolios")
@@ -189,6 +209,9 @@ def select_firms(n_families: pd.Series, cfg=CONFIG) -> list[str]:
     if firms_csv:
         raw = pd.read_csv(firms_csv).firm.astype(str).str.strip()
         wanted = list(dict.fromkeys(firm_of(n) for n in raw))       # a psn_name or a firm label both work
+        if set(wanted) & set(excluded):
+            print("State firms in the list, not scored:", [f for f in wanted if f in excluded])
+            wanted = [f for f in wanted if f not in excluded]
         missing = [f for f in wanted if f not in n_families.index]
         if missing:
             print("Not found in the window (check spelling or the rules in harmonize_firms.py):", missing)
@@ -213,8 +236,8 @@ def normalise_citations(fam: pd.DataFrame, min_cohort: int) -> pd.Series:
 
 
 # --------------------------------------------------------------------------- 4. indicators
-def compute_indicators(apps, cpc, owners, cites, cfg=CONFIG) -> pd.DataFrame:
-    """One row per scored firm with the four indicators (raw values)."""
+def compute_indicators(apps, cpc, owners, cites, cfg=CONFIG) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """One row per scored firm with the four indicators (raw values), and the state firms left out."""
     apps = apps.copy()
     for col in ["appln_auth", "appln_kind", "ipr_type", "granted"]:
         apps[col] = apps[col].astype(str).str.strip()
@@ -231,15 +254,21 @@ def compute_indicators(apps, cpc, owners, cites, cfg=CONFIG) -> pd.DataFrame:
     apps = apps[apps.docdb_family_id.isin(fam.index)]
     print(f"Window {lo}-{hi}: {len(fam):,} families, {len(apps):,} applications")
 
-    # owners: companies only, one name per firm, full counting of co-owned families
+    # owners: companies only (no universities), one name per firm, full counting of co-owned families
     own = owners.merge(apps[["appln_id", "docdb_family_id"]], on="appln_id")
-    own = own[own.psn_sector.fillna("").str.contains("COMPANY")].copy()
+    own = own[own.psn_sector.fillna("").str.strip() == cfg["sector"]].copy()
     own["psn_name"] = own.psn_name.str.strip()
     own["firm"] = own.psn_name.map(firm_of)                    # harmonisation: src/harmonize_firms.py
     fam_firm = own[["docdb_family_id", "firm"]].drop_duplicates()
 
+    # who can be scored: no state firms (Enel cannot buy or partner with them)
     n_families = fam_firm.groupby("firm").docdb_family_id.nunique().sort_values(ascending=False)
-    top = select_firms(n_families, cfg)
+    excluded = state_firms(n_families.index, cfg)
+    top = select_firms(n_families, cfg, excluded)
+    left_out = n_families[list(excluded)].rename("families").to_frame()
+    left_out["why"] = left_out.index.map(excluded)
+    print(f"State firms left out: {len(left_out)} with {left_out.families.sum():,} families "
+          f"(largest: {', '.join(left_out.index[:5])})")
     fam_top = fam_firm[fam_firm.firm.isin(top)]
 
     # influence: forward citations within N years, relative to the same year x CPC subclass
@@ -274,7 +303,7 @@ def compute_indicators(apps, cpc, owners, cites, cfg=CONFIG) -> pd.DataFrame:
     firms["success"] = judged.groupby("firm").granted.apply(lambda s: (s == "Y").mean())
     firms["success_n_apps"] = judged.groupby("firm").size()              # how many decisions it rests on
     firms["globalization"] = per_fam.groupby("firm").offices.mean()
-    return firms
+    return firms, left_out
 
 
 # --------------------------------------------------------------------------- 5. one score
@@ -331,12 +360,14 @@ def score(firms: pd.DataFrame, cfg=CONFIG) -> pd.DataFrame:
 def main(cfg=CONFIG):
     family_ids = load_family_ids(cfg["input_csv"])
     apps, cpc, owners, cites = fetch_from_patstat(family_ids, cfg["env"])
-    firms = score(compute_indicators(apps, cpc, owners, cites, cfg), cfg)
+    indicators, left_out = compute_indicators(apps, cpc, owners, cites, cfg)
+    firms = score(indicators, cfg)
 
     out = Path(cfg["output_csv"])
     out.parent.mkdir(parents=True, exist_ok=True)
     firms.round(4).to_csv(out)
     robustness(firms, cfg).to_csv(out.with_name(out.stem + "_robustness.csv"))
+    left_out.to_csv(out.with_name(out.stem + "_excluded.csv"))
 
     print(f"\nPresent score ({cfg['method']}), saved to {out}:")
     print(firms.round(3).to_string())
