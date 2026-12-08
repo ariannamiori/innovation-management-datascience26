@@ -37,6 +37,10 @@ from common import CONFIG_PATH, load_config
 from harmonize_firms import firm_of          # psn_name -> firm (same folder; needs `pip install cleanco`)
 
 INDICATORS = ["volume", "influence", "success", "globalization"]
+TUTORIAL_SCHEMES = {                         # the other weights of tutorial 4, section 9 (robustness only)
+    "impact first": {"influence": 0.40, "globalization": 0.25, "success": 0.20, "volume": 0.15},
+    "size first": {"influence": 0.15, "globalization": 0.25, "success": 0.20, "volume": 0.40},
+}
 ROOT = CONFIG_PATH.parents[1]                # final/: the paths in the config are relative to it
 
 
@@ -174,11 +178,20 @@ def build_families(apps: pd.DataFrame, cpc: pd.DataFrame) -> pd.DataFrame:
     return fam
 
 
-def describe_sample(apps: pd.DataFrame, fam: pd.DataFrame) -> None:
-    """Prints what the sector looks like over time, to choose the window and the success offices."""
-    years = fam.priority_year.where(fam.priority_year < 9999)
-    print("\nFamilies per priority year:")
-    print(years.value_counts().sort_index().astype(int).to_string())
+def describe_sample(apps: pd.DataFrame, fam: pd.DataFrame, cfg=CONFIG) -> None:
+    """Prints what the sector looks like over time, to choose the window (tutorial 4, 2.1) and the success offices.
+    The window must stop before the share granted drops (applications not decided yet) and while most families
+    still have a complete citation window."""
+    national = apps[(apps.appln_auth != "WO") & (~apps.appln_kind.str.startswith("T"))]
+    year_of = national.docdb_family_id.map(fam.priority_year)
+    complete = fam.first_publn_year + cfg["citation_window"] <= cfg["last_citation_year"]
+    by_year = pd.DataFrame({
+        "families": fam.groupby("priority_year").size(),
+        "granted_%": (100 * national.granted.eq("Y").groupby(year_of).mean()).round(0),
+        "citation_window_complete_%": (100 * complete.groupby(fam.priority_year).mean()).round(0),
+    })
+    print("\nBy priority year (window check, tutorial 4 section 2.1):")
+    print(by_year.loc[2005:].fillna(0).astype(int).to_string())
     offices = apps.groupby("docdb_family_id").appln_auth.agg(set)
     print(f"Families with an EP application: {offices.map(lambda s: 'EP' in s).mean():.0%} · "
           f"only filed in CN: {offices.map(lambda s: s == {'CN'}).mean():.0%}")
@@ -220,7 +233,11 @@ def select_firms(n_families: pd.Series, cfg=CONFIG, excluded=()) -> list[str]:
             print(f"Fewer than {cfg['min_families']} families, rates will be noisy:", small)
         top = [f for f in wanted if f in n_families.index]
     else:
-        top = list(n_families[n_families >= cfg["min_families"]].head(cfg["n_firms"]).index)
+        big = n_families[n_families >= cfg["min_families"]]
+        top = list(big.head(cfg["n_firms"]).index)
+        if top:
+                print(f"Last scored: {top[-1]} ({big.iloc[len(top) - 1]} families) · next: "
+                  + ", ".join(f"{f} ({k})" for f, k in big.iloc[len(top):len(top) + 3].items()))
     if not top:
         raise ValueError("No firm to score: check firms_csv, or lower min_families / widen the window.")
     return top
@@ -232,6 +249,10 @@ def normalise_citations(fam: pd.DataFrame, min_cohort: int) -> pd.Series:
     mean_cohort, size = cohort.transform("mean"), cohort.transform("count")
     mean_year = fam.groupby("priority_year").fwd.transform("mean")
     denom = mean_cohort.where(size >= min_cohort, mean_year)
+    small = (size < min_cohort) & fam.fwd.notna()
+    print(f"Influence: {fam.fwd.notna().sum():,} families with a complete citation window; "
+          f"{small.sum():,} ({small.sum() / max(fam.fwd.notna().sum(), 1):.0%}) are in a cohort of fewer than "
+          f"{min_cohort} and use the mean of their priority year")
     return (fam.fwd / denom).where(denom > 0, 0.0).where(fam.fwd.notna())
 
 
@@ -242,13 +263,17 @@ def compute_indicators(apps, cpc, owners, cites, cfg=CONFIG) -> tuple[pd.DataFra
     for col in ["appln_auth", "appln_kind", "ipr_type", "granted"]:
         apps[col] = apps[col].astype(str).str.strip()
     if cfg["keep_ipr"]:
+        dropped = apps[~apps.ipr_type.isin(cfg["keep_ipr"])]
+        print(f"Dropped {len(dropped):,} applications that are not {cfg['keep_ipr']} "
+              f"({dropped.ipr_type.value_counts().to_dict()}), granted: "
+              f"{dropped.granted.eq('Y').mean():.0%} · kept: {apps[apps.ipr_type.isin(cfg['keep_ipr'])].granted.eq('Y').mean():.0%}")
         apps = apps[apps.ipr_type.isin(cfg["keep_ipr"])]
     if cfg["ep_only"]:
         apps = apps[apps.docdb_family_id.isin(apps.loc[apps.appln_auth == "EP", "docdb_family_id"])]
 
     # sample: families in the window
     fam = build_families(apps, cpc)
-    describe_sample(apps, fam)
+    describe_sample(apps, fam, cfg)
     lo, hi = cfg["window"]
     fam = fam[fam.priority_year.between(lo, hi)].copy()
     apps = apps[apps.docdb_family_id.isin(fam.index)]
@@ -262,7 +287,8 @@ def compute_indicators(apps, cpc, owners, cites, cfg=CONFIG) -> tuple[pd.DataFra
     fam_firm = own[["docdb_family_id", "firm"]].drop_duplicates()
 
     # who can be scored: no state firms (Enel cannot buy or partner with them)
-    n_families = fam_firm.groupby("firm").docdb_family_id.nunique().sort_values(ascending=False)
+    n_families = (fam_firm.groupby("firm").docdb_family_id.nunique()
+                          .sort_index().sort_values(ascending=False, kind="stable"))   # ties: alphabetical
     excluded = state_firms(n_families.index, cfg)
     top = select_firms(n_families, cfg, excluded)
     left_out = n_families[list(excluded)].rename("families").to_frame()
@@ -338,6 +364,8 @@ def robustness(firms: pd.DataFrame, cfg=CONFIG) -> pd.DataFrame:
     ranks = {"ours": rank(combine(table, cfg["weights"], cfg["method"]))}
     for k in INDICATORS:
         ranks[f"without {k}"] = rank(combine(table, {j: 1 for j in INDICATORS if j != k}, cfg["method"]))
+    for name, w in TUTORIAL_SCHEMES.items():
+        ranks[name] = rank(combine(table, w, cfg["method"]))
     other = "rrf" if cfg["method"] == "mean" else "mean"
     ranks[f"method {other}"] = rank(combine(table, cfg["weights"], other))
     flipped = {**cfg, "log_volume": not cfg.get("log_volume")}
@@ -347,6 +375,20 @@ def robustness(firms: pd.DataFrame, cfg=CONFIG) -> pd.DataFrame:
     print("Spearman correlation with our ranking (1 = same order):")
     print(ranks.corr(method="spearman")["ours"].drop("ours").round(2).to_string())
     return ranks
+
+
+def explain(firms: pd.DataFrame, cfg=CONFIG) -> None:
+    """The numbers behind the method choices: skew of each indicator (tutorial 4, 8.3: the mean suits indicators
+    with no firm far above 2-3 times the average) and the points each indicator gives (8.5)."""
+    table = for_scoring(firms, cfg)
+    print("Largest firm / average firm, per indicator (tutorial 8.3: far above 2-3 = skewed):")
+    print((table.max() / table.mean()).round(2).to_string())
+    if cfg["method"] == "mean":
+        w = pd.Series(cfg["weights"], dtype=float)
+        points = 100 * table[w.index] / table[w.index].mean() * w / w.sum()
+        print("Points per indicator (tutorial 8.5; an average firm gets 100 x weight from each):")
+        print(points.assign(score=points.sum(axis=1)).sort_values("score", ascending=False).round(1).to_string())
+        print("Gap between best and worst firm, in points:", (points.max() - points.min()).round(1).to_dict())
 
 
 def score(firms: pd.DataFrame, cfg=CONFIG) -> pd.DataFrame:
@@ -362,6 +404,7 @@ def main(cfg=CONFIG):
     apps, cpc, owners, cites = fetch_from_patstat(family_ids, cfg["env"])
     indicators, left_out = compute_indicators(apps, cpc, owners, cites, cfg)
     firms = score(indicators, cfg)
+    explain(firms, cfg)
 
     out = Path(cfg["output_csv"])
     out.parent.mkdir(parents=True, exist_ok=True)

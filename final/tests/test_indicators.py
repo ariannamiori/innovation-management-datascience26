@@ -164,6 +164,40 @@ def test_state_firms_are_never_scored():
     assert ps.select_firms(n, cfg, ps.state_firms(n.index, cfg)) == ["PANASONIC", "NEC"]
 
 
+def test_present_score_end_to_end_on_synthetic_data():
+    """Three private firms and a state grid, 12 families each, 2010-2015: the state firm is left out but stays in
+    the sector (volume denominator); utility models are dropped; ties at the cut go alphabetically."""
+    rows, owners, cpc = [], [], []
+    firms = {"ALPHA": 1, "BETA": 2, "GAMMA": 3, "STATE GRID": 4}
+    for name, k in firms.items():
+        for i in range(12):
+            fam = 1000 * k + i
+            for j, office in enumerate(["CN", "US"][: 1 + (k == 1)]):
+                aid = 10 * fam + j
+                rows.append(dict(appln_id=aid, docdb_family_id=fam, appln_auth=office, appln_kind="A",
+                                 ipr_type="PI", granted="Y" if i % k == 0 else "N",
+                                 earliest_filing_year=2010 + i % 6, earliest_publn_year=2012 + i % 6))
+                owners.append(dict(appln_id=aid, psn_name=name, psn_sector="COMPANY"))
+                cpc.append(dict(appln_id=aid, cpc="H01M10/42"))
+    um = dict(appln_id=99, docdb_family_id=1000, appln_auth="CN", appln_kind="U", ipr_type="UM", granted="Y",
+              earliest_filing_year=2010, earliest_publn_year=2011)
+    apps = pd.DataFrame(rows + [um])
+    owners = pd.DataFrame(owners + [dict(appln_id=99, psn_name="ALPHA", psn_sector="COMPANY")])
+    cites = pd.DataFrame({"citing_family": [9001, 9002, 9003], "cited_family": [1000, 1001, 2000],
+                          "citing_year": [2013, 2014, 2013]})
+    cfg = {**ps.CONFIG, "firms_csv": None, "n_firms": 2, "min_families": 10, "window": (2010, 2018),
+           "min_cohort": 10, "log_volume": False}
+    firms, left_out = ps.compute_indicators(apps, pd.DataFrame(cpc), owners, cites, cfg)
+    assert list(firms.index) == ["ALPHA", "BETA"]                    # 12 families each: ties alphabetical
+    assert list(left_out.index) == ["STATE GRID"]
+    assert firms.loc["ALPHA", "volume"] == 12 / 48                     # the state firm stays in the sector
+    assert firms.loc["ALPHA", "globalization"] == 2 and firms.loc["BETA", "globalization"] == 1
+    assert firms.loc["ALPHA", "success"] == 1.0                        # the granted utility model is not counted
+    scored = ps.score(firms, cfg)
+    ps.explain(scored, cfg)
+    assert set(ps.robustness(scored, cfg).columns) >= {"ours", "impact first", "size first", "log volume"}
+
+
 # --------------------------------------------------------------------------- Step 4 · future score
 fs = importlib.import_module("04_future_score")        # module name starts with a digit
 

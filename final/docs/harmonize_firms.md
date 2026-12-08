@@ -123,7 +123,7 @@ The rules see only names, so they leave apart:
 - **Names written only in Chinese or Japanese**, e.g. *罗伯特·博世有限公司* (Robert Bosch), *三星SDI株式会社* (Samsung SDI) or *LS产电株式会社* (LS Industrial Systems). This is the Chinese office's translation of the applicant on the Chinese member of a family.
   - **Six of them reach 5 families in the scoring window:** *LS产电* and *LS 产电* (LSIS), *三星SDI* (Samsung SDI), *罗伯特·博世* (Bosch), *艾思玛太阳能技术* (SMA Solar) and *维斯塔斯风力系统集团* (Vestas).
   - **They add no families of their own.** Every one of their families is also a family of the Latin firm (e.g. 9 of 9 for Samsung SDI, 10 of 10 for LSIS), so the Latin firm's count is complete. Bosch has 27 families and GS Yuasa 14, with or without their CJK names.
-  - **They never reach the score.** Step 3 scores the 15 largest investable firms, with 23 or more families in the window, and the largest CJK name has 10. The CJK names appear only as extra rows in `firm_list.csv`.
+  - **They never reach the score.** Step 3 scores the 10 largest investable firms, each with far more families in the window than the largest CJK name (10). The CJK names appear only as extra rows in `firm_list.csv`.
 
 **Samsung.** *SAMSUNG CORPORATION* gives the group name *SAMSUNG*, so Samsung Electronics and Samsung Heavy Industries are merged under SAMSUNG (21 families). This agrees with the gold standard, which counts the Samsung business group as one organisation. Samsung SDI stays a firm of its own (68 families), but not because of its ownership: *SDI* is also the group name of another firm in the data (*SDI CORPORATION*), so *SAMSUNG SDI* looks like a joint venture of two group names. We keep this result because it follows from the rules, and we state openly how it arises.
 

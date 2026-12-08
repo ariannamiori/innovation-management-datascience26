@@ -24,8 +24,10 @@ description:                 # (not used yet: Step 1)
 competition:                 # Step 2 (shortlist rule, also used by Step 3 while there is no shortlist)
   concentration_window: 3    # (not used yet) years per rolling window for HHI / CR4
   entrant_split_year: 2018   # (not used yet) first sector family from this year on = entrant
-  n_firms_to_score: 15       # how many firms are scored: enough to fill the quadrant
-  min_families: 5            # a firm needs at least this many families in the window to be scored (10 left only 6 firms)
+  n_firms_to_score: 10       # how many firms are scored: tutorial 4 (N_FIRMS); 10 fill the quadrant (5 on each side of
+                             # the median) and Step 4 adds its Visionaries
+  min_families: 10           # a firm needs at least this many families in the window: tutorial 4 (MIN_FAMILIES), with
+                             # fewer, one citation or one refusal changes a rate completely
 
 investable:                  # who can be scored (Steps 3-5): only firms Enel can buy or partner with (lecturer, 2026-12-08)
   sector: COMPANY            # psn_sector must be exactly COMPANY: no universities, hospitals, public bodies or mixed labels
@@ -48,16 +50,25 @@ present_score:               # Step 3 · src/03_present_score.py · every choice
                                          # each pick). Missing while Steps 3-4 are redone on dataset V6: Step 3 then
                                          # scores the n_firms_to_score largest investable portfolios
   output_csv: outputs/tables/present_scores.csv  # the scores; present_scores_robustness.csv is written next to it
-  window: [2010, 2019]       # priority years scored: old enough to be decided and cited (2018 covered only 13 % of families)
+  window: [2010, 2018]       # priority years scored: tutorial 4 (2.1), stop before the share granted drops; the run
+                             # prints the share granted and cited per priority year to check it on our sector
   last_citation_year: 2025   # last complete year of citations in the PATSTAT edition
   citation_window: 5         # forward citations counted within N years of first publication (Hall, Jaffe & Trajtenberg)
-  min_cohort: 5              # priority-year x CPC-subclass cohorts smaller than this are normalised by the year mean
-  keep_ipr: [PI]             # patents of invention only: no utility models (frequent in CN), no designs
-  ep_only: false             # true = only families with an EP application (tutorial 4); false: 86 % of families are CN-only
-  success_offices: null      # offices whose decisions count for Success; null = all national offices (EP covered 5 %)
-  log_volume: true           # volume enters as log(families): the largest firm cannot decide the ranking alone
-  weights: {volume: 0.25, influence: 0.25, success: 0.25, globalization: 0.25}   # equal: no indicator preferred a priori
+  min_cohort: 10             # priority-year x CPC-subclass cohorts (kickoff) smaller than this use the year mean
+                             # (tutorial 4); same threshold as min_families: a mean of fewer families is noise
+  keep_ipr: [PI]             # inventions only (tutorial: EP applications are all inventions). Utility models (frequent
+                             # in CN) are registered without examining the inventive step, so their grant is not an
+                             # examiner's judgment (success); the run prints how many there are and their share granted
+  ep_only: false             # true = only families with an EP application (tutorial 4); false: 77 % of V6 families are CN-only
+  success_offices: null      # offices whose decisions count for Success; null = all national offices (8 % of V6 families have EP)
+  log_volume: false          # volume as share of families (tutorial, kickoff); log only if one firm is far above
+                             # 2-3 times the average (tutorial 8.3), which the run prints
+  weights: {volume: 0.25, influence: 0.25, success: 0.25, globalization: 0.25}   # equal: the sector mixes rows of the
+                             # tutorial's table (8.4): cells and power electronics as electronics (volume, globalization),
+                             # plants as engineering; no row fits, so no dimension is preferred. Robustness: tutorial schemes
   method: mean               # mean: each indicator / its mean, 100 = average firm · rrf: reciprocal rank fusion
+                             # mean by the guide of tutorial 8.3: the bank asks how far ahead a target is, every firm has
+                             # 10+ families, and no indicator is skewed (the run prints largest / average firm)
 
 future_score:                # Step 4 · src/04_future_score.py · every choice explained in docs/04_future_score.md
   output_csv: outputs/tables/future_scores.csv   # shortlist scores; _all, _robustness, _backtest(_firms) written next to it
