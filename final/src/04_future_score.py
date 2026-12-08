@@ -33,9 +33,10 @@ published up to T only, then compared with its outcomes over T+1..T+5. Weights a
 on T = 2018-2020; baselines: family size, CPC groups, backward citations (and every ingredient alone).
 At firm level: score at T vs the firm's later filings and citations, baseline volume (Ernst, 1998).
 
-Input   data/families.csv (Step 0) · outputs/tables/present_scores.csv (Step 3: the firms to score)
+Input   data/dataset_V6.csv (Step 0) · outputs/tables/present_scores.csv (Step 3: the firms to score)
         config/sector.yaml (sections patstat, future_score) · src/harmonize_firms.py (firm_of)
-        PATSTAT (TIP): tls201 (families, dates, offices, grants), tls224 (CPC), tls206 + tls207 (applicants),
+        PATSTAT (TIP): tls201 (families, dates, offices, grants), tls209 (IPC), tls224 (CPC of cited families),
+                       tls206 + tls207 (applicants),
                        tls211 + tls212 (dated backward citations), tls228 (forward family citations),
                        tls203 (English abstracts)
 Output  outputs/tables/future_scores.csv              shortlisted firms: ingredients, quality, momentum, score, rank
@@ -43,6 +44,7 @@ Output  outputs/tables/future_scores.csv              shortlisted firms: ingredi
         outputs/tables/future_scores_robustness.csv   rank of the shortlist under other choices
         outputs/tables/future_scores_weights.csv      learned weights
         outputs/tables/future_scores_backtest.csv     correlation of each predictor with each outcome, with CIs
+        outputs/tables/future_scores_excluded.csv     state firms not scored (Step 3 rule), with their recent families
         outputs/figures/step4_backtest.png
 
 Runs on TIP (needs `epo.tipdata`). Every choice is explained in docs/04_future_score.md.
@@ -75,7 +77,7 @@ ROOT = CONFIG_PATH.parents[1]                # final/: the paths in the config a
 def build_config(path: str | Path = CONFIG_PATH) -> dict:
     """The parameters of this step, read from config/sector.yaml."""
     y = load_config(path)
-    f, p, comp = y["future_score"], y["present_score"], y["competition"]
+    f, p, comp, inv = y["future_score"], y["present_score"], y["competition"], y["investable"]
     return dict(
         input_csv=ROOT / y["families_csv"],
         output_csv=ROOT / f["output_csv"],
@@ -85,8 +87,9 @@ def build_config(path: str | Path = CONFIG_PATH) -> dict:
         env=y["patstat"]["env"],
         chunk=y["patstat"]["chunk"],
         n_firms=comp["n_firms_to_score"],
+        sector=inv["sector"], state_words=inv["state_words"], state_firms=inv["state_firms"] or {},
         **{k: f[k] for k in ["publication_years", "data_cutoff", "completeness_lag", "keep_ipr", "weights",
-                             "cpc_level", "cpc_dating", "min_cited", "hot_window", "min_group_families", "text_encoder",
+                             "cpc_level", "min_cited", "hot_window", "min_group_families", "text_encoder",
                              "text_lookback", "text_top_k", "min_recent_families", "shrinkage", "momentum_weight",
                              "inactive_gap",
                              "momentum_past_years", "momentum_cap", "backtest_years", "tune_last_year",
@@ -99,13 +102,13 @@ CONFIG = build_config()
 
 # --------------------------------------------------------------------------- 1. PATSTAT
 def fetch_from_patstat(family_ids: list[int], env: str, chunk: int, with_text: bool) -> dict:
-    """Raw tables: applications, CPC, applicants, DATED backward citations (per citing publication), forward family
-    citations, CPC of the cited families, English abstracts (per application)."""
+    """Raw tables: applications, IPC per application with its generating office, applicants, DATED backward
+    citations (per citing publication), forward family citations, CPC of the cited families, English abstracts."""
     from sqlalchemy import func
     from epo.tipdata.patstat import PatstatClient
     from epo.tipdata.patstat.database.models import (
         TLS201_APPLN, TLS203_APPLN_ABSTR, TLS206_PERSON, TLS207_PERS_APPLN, TLS209_APPLN_IPC, TLS211_PAT_PUBLN,
-        TLS212_CITATION, TLS224_APPLN_CPC, TLS225_DOCDB_FAM_CPC, TLS228_DOCDB_FAM_CITN,
+        TLS212_CITATION, TLS224_APPLN_CPC, TLS228_DOCDB_FAM_CITN,
     )
 
     patstat = PatstatClient(env=env)
@@ -126,23 +129,12 @@ def fetch_from_patstat(family_ids: list[int], env: str, chunk: int, with_text: b
         apps = apps[apps.appln_id < 900_000_000]                    # drop PATSTAT dummy applications
         appln_ids = apps.appln_id.unique()
 
-        cpc = run(lambda c: db.query(TLS224_APPLN_CPC.appln_id, symbol.label("cpc"))
-                  .filter(TLS224_APPLN_CPC.appln_id.in_(c)), appln_ids, ["appln_id", "cpc"])
-
         # IPC per application with the office that generated each code: an office classifies its own application when
         # it publishes it, so own-office codes are dated by that publication and are never copied from later members
         ipc = run(lambda c: db.query(
             TLS209_APPLN_IPC.appln_id, func.replace(TLS209_APPLN_IPC.ipc_class_symbol, " ", "").label("ipc"),
             TLS209_APPLN_IPC.ipc_gener_auth,
         ).filter(TLS209_APPLN_IPC.appln_id.in_(c)), appln_ids, ["appln_id", "ipc", "ipc_gener_auth"])
-
-        # family CPC with the date each code was allocated (and by which office): dates the codes for the back-test
-        fam_symbol = func.replace(TLS225_DOCDB_FAM_CPC.cpc_class_symbol, " ", "")
-        fam_cpc = run(lambda c: db.query(
-            TLS225_DOCDB_FAM_CPC.docdb_family_id, fam_symbol.label("cpc"),
-            TLS225_DOCDB_FAM_CPC.cpc_action_date, TLS225_DOCDB_FAM_CPC.cpc_gener_auth,
-        ).filter(TLS225_DOCDB_FAM_CPC.docdb_family_id.in_(c)), family_ids,
-            ["docdb_family_id", "cpc", "cpc_action_date", "cpc_gener_auth"])
 
         owners = run(lambda c: db.query(
             TLS207_PERS_APPLN.appln_id, TLS206_PERSON.psn_name, TLS206_PERSON.psn_sector,
@@ -202,11 +194,10 @@ def fetch_from_patstat(family_ids: list[int], env: str, chunk: int, with_text: b
         except Exception:
             pass
 
-    print(f"PATSTAT ({env}): {len(apps):,} applications, {len(cpc):,} CPC rows, {len(owners):,} applicant links, "
+    print(f"PATSTAT ({env}): {len(apps):,} applications, {len(ipc):,} IPC rows, {len(owners):,} applicant links, "
           f"{len(back):,} dated backward citations ({back.year.isna().mean():.1%} without a date, dropped), "
           f"{len(fwd):,} forward family citations, {len(abstracts):,} English abstracts")
-    return dict(apps=apps, cpc=cpc, ipc=ipc, fam_cpc=fam_cpc, owners=owners, back=back, cited_cpc=cited_cpc, fwd=fwd,
-                abstracts=abstracts)
+    return dict(apps=apps, ipc=ipc, owners=owners, back=back, cited_cpc=cited_cpc, fwd=fwd, abstracts=abstracts)
 
 
 # --------------------------------------------------------------------------- 2. families, codes, firms
@@ -235,47 +226,23 @@ def prepare(raw: dict, cfg=CONFIG) -> dict:
     publ = apps.set_index("appln_id").earliest_publn_year
     publ = publ.where(publ < 9999)
 
-    # CPC codes of each family at the chosen level, Y tags out (Y02E is on almost every family of the sector), with the
-    # year the code became visible. `cpc_dating`:
-    #   action_date  the allocation date of the code (tls225.cpc_action_date): a code the EPO gave in 2019 to a family
-    #                published in 2016 is NOT seen in 2016. Codes re-allocated after a CPC revision carry the later date,
-    #                so they are hidden too early rather than too late (no look-ahead; prints how often)
-    #   application  the first published application carrying the code (tls224): codes are copied onto every member
-    #                of the family, so a code given later can be seen too early (look-ahead)
-    #   ipc_own_office  IPC codes (tls209) that the office gave its OWN application, dated by that application's
-    #                publication: complete (IPC exists for the whole period) and never copied from later members
-    first_publ = fam.first_publn_year
-    dating = cfg.get("cpc_dating", "ipc_own_office")
-    if dating == "ipc_own_office":
-        c = raw["ipc"].dropna(subset=["ipc"]).merge(apps[["appln_id", "docdb_family_id", "appln_auth"]], on="appln_id")
-        gener = c.ipc_gener_auth.fillna("").astype(str).str.strip()
-        own = (gener == c.appln_auth) | (gener == "")               # blank = not recorded: kept, dated by its application
-        print(f"IPC codes: {own.mean():.0%} given by the application's own office (kept), "
-              f"{(gener == '').mean():.0%} with no generating office recorded")
-        c = c[own]
-        c = c.assign(code=cpc_code(c.ipc, cfg["cpc_level"]), year=c.appln_id.map(publ))
-    elif dating == "action_date":
-        c = raw["fam_cpc"].dropna(subset=["cpc"])
-        c = c[~c.cpc.str.startswith("Y") & c.docdb_family_id.isin(fam.index)]
-        year = pd.to_datetime(c.cpc_action_date, errors="coerce").dt.year
-        missing = year.isna().mean()
-        year = year.fillna(c.docdb_family_id.map(first_publ))         # no date: known at first publication
-        late = (year > c.docdb_family_id.map(first_publ) + 2).mean()
-        print(f"CPC codes dated by allocation: {missing:.1%} without a date (set to the first publication), "
-              f"{late:.0%} allocated more than 2 years after the family's first publication")
-        c = c.assign(code=cpc_code(c.cpc, cfg["cpc_level"]), year=year)
-    else:
-        c = raw["cpc"].dropna(subset=["cpc"]).merge(apps[["appln_id", "docdb_family_id"]], on="appln_id")
-        c = c[~c.cpc.str.startswith("Y")]
-        c = c.assign(code=cpc_code(c.cpc, cfg["cpc_level"]), year=c.appln_id.map(publ))
+    # classification codes known at T: the IPC codes (tls209) that an office gave its OWN application, dated by that
+    # application's publication. IPC exists for the whole period and these codes are never copied from members filed
+    # later (CPC per application is copied onto every member: a code given after T would be seen at T)
+    c = raw["ipc"].dropna(subset=["ipc"]).merge(apps[["appln_id", "docdb_family_id", "appln_auth"]], on="appln_id")
+    gener = c.ipc_gener_auth.fillna("").astype(str).str.strip()
+    own = (gener == c.appln_auth) | (gener == "")                   # blank = not recorded: kept, dated by its application
+    print(f"IPC codes: {own.mean():.0%} given by the application's own office (kept), "
+          f"{(gener == '').mean():.0%} with no generating office recorded")
+    c = c[own].assign(code=lambda d: cpc_code(d.ipc, cfg["cpc_level"]), year=lambda d: d.appln_id.map(publ))
     cpc_app = c.dropna(subset=["year"]).groupby(["docdb_family_id", "code"]).year.min().reset_index()
 
     # national applications: no PCT requests (WO), no translations of EP patents (kind T), as in Step 3
     national = apps[(apps.appln_auth != "WO") & (~apps.appln_kind.str.startswith("T"))]
 
-    # owners: companies only, one name per firm, full counting of co-owned families (as in Step 3)
+    # owners: companies only (psn_sector exactly COMPANY), one name per firm, full counting (as in Step 3)
     own = raw["owners"].merge(apps[["appln_id", "docdb_family_id"]], on="appln_id")
-    own = own[own.psn_sector.fillna("").str.contains("COMPANY")].copy()
+    own = own[own.psn_sector.fillna("").str.strip() == cfg["sector"]].copy()
     own["firm"] = own.psn_name.str.strip().map(firm_of)
     fam_firm = own[["docdb_family_id", "firm"]].drop_duplicates().reset_index(drop=True)
 
@@ -745,7 +712,8 @@ def shortlist(by_size: pd.Index, cfg=CONFIG) -> list[str]:
     else the largest recent ones. The list comes first: Step 3 drops the firms with no family in its window (newcomers),
     and those are exactly the Visionaries the future score is for."""
     if cfg["firms_csv"] and Path(cfg["firms_csv"]).exists():
-        return list(dict.fromkeys(firm_of(n) for n in pd.read_csv(cfg["firms_csv"]).firm.astype(str).str.strip()))
+        firms = list(dict.fromkeys(firm_of(n) for n in pd.read_csv(cfg["firms_csv"]).firm.astype(str).str.strip()))
+        return [f for f in firms if f not in step3.state_firms(firms, cfg)]
     if Path(cfg["present_csv"]).exists():
         return pd.read_csv(cfg["present_csv"]).firm.astype(str).tolist()
     print(f"No Step 3 scores ({cfg['present_csv']}): scoring the {cfg['n_firms']} firms with most recent families")
@@ -782,8 +750,8 @@ def main(cfg=CONFIG, run_backtest: bool = True):
     family_ids = step3.load_family_ids(cfg["input_csv"])
     data = prepare(fetch_from_patstat(family_ids, cfg["env"], cfg["chunk"], bool(cfg["text_encoder"])), cfg)
     fam = data["fam"]
-    print("\nFamilies per first publication year (last 8):")
-    print(fam.first_publn_year.value_counts().sort_index().tail(8).astype(int).to_string())
+    print("\nFamilies per first publication year:")
+    print(fam.first_publn_year.value_counts().sort_index().loc[cfg["backtest_years"][0] - 2:].astype(int).to_string())
     cutoff = int(cfg["data_cutoff"] or fam.first_publn_year.max())
     out = Path(cfg["output_csv"])
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -812,6 +780,11 @@ def main(cfg=CONFIG, run_backtest: bool = True):
         .groupby("firm").y.min()
     everyone = firm_table(cohort, data, cutoff, cfg).assign(first_sector_year=first_year)
     everyone = everyone.sort_values("recent_families", ascending=False)
+    excluded = step3.state_firms(everyone.index, cfg)            # Enel cannot buy or partner with them (Step 3)
+    left_out = everyone.loc[list(excluded), ["recent_families"]].assign(why=lambda d: d.index.map(excluded))
+    print(f"State firms not scored: {len(left_out)}, with {int(left_out.recent_families.sum()):,} recent families "
+          f"(largest: {', '.join(left_out.sort_values('recent_families', ascending=False).index[:5])})")
+    everyone = everyone.drop(list(excluded))
     enough = everyone.recent_families >= cfg["min_recent_families"]
     firms = shortlist(everyone.index[enough], cfg)
 
@@ -832,6 +805,7 @@ def main(cfg=CONFIG, run_backtest: bool = True):
     visible["in_shortlist"] = visible.index.isin(firms)
 
     short.round(4).to_csv(out)
+    left_out.to_csv(out.with_name(out.stem + "_excluded.csv"), index_label="firm")
     visible.sort_values("rank").round(4).to_csv(out.with_name(out.stem + "_all.csv"), index_label="firm")
     robustness(cohort, data, firms, weights, cutoff, cfg).to_csv(out.with_name(out.stem + "_robustness.csv"),
                                                                  index_label="firm")
