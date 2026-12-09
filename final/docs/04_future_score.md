@@ -115,9 +115,9 @@ The family and model results are the same in both runs.
 | Random ranking | 0.184 | 0.500 | 0.184 | 0.100 | 1.00 |
 | Baseline: family size at publication | 0.175 | 0.492 | 0.139 | 0.076 | 0.95 |
 
-- **The models beat both baselines and random.** Among the 10 % of test families the boosted trees flag, one in three is highly cited, against 18 % at random (lift 1.5).
+- **The models beat the baselines and random.** Among the 10 % of test families the boosted trees flag, one in three is highly cited, against 18 % at random (lift 1.5). With the two extra indicators as baselines too (below), the model beats the best of four literature indicators by 31 %.
 - **All four models are close.** The signal is in the ingredients, not in the choice of model.
-- **The baselines are no better than random.** The notebook's "a family worth more countries is worth more" does not hold on V6: almost every family is filed in one office at publication.
+- **Family size and originality are no better than random.** The notebook's "a family worth more countries is worth more" does not hold on V6: almost every family is filed in one office at publication.
 - **Accuracy would mislead.** "Always no" is right 82 % of the time and finds no highly cited family. The logistic regression cut at 0.5 is right 63 % of the time and finds 726.
 
 **Horizon check (kickoff: "5-year later activity").** The same models on the test years with a complete 5-year window (2019–2020, 2,624 families), with the target at H = 3 and at H = 5:
@@ -150,10 +150,21 @@ The family and model results are the same in both runs.
   - Text novelty changes the average precision by less than 0.001.
   - Hot subfield lowers it. It also drifts: its mean is 0.45 in train and 1.18 in the newest years, because the CPC groups of storage grew fastest after 2018.
   - The final model has notebook 50's 12 ingredients. The test years were not used for this decision.
+- **Used alone, as baselines on the test years (run 4):**
+
+| Literature indicator alone | Average precision | ROC AUC | Lift |
+|---|---|---|---|
+| Hot subfield | 0.210 | 0.533 | 1.14 |
+| Originality | 0.188 | 0.528 | 1.02 |
+| Random ranking | 0.184 | 0.500 | 1.00 |
+| Family size at publication | 0.175 | 0.492 | 0.95 |
+| Text novelty (Kelly et al.) | 0.149 | 0.411 | 0.81 |
+| **Boosted trees (notebook 50's 12 ingredients)** | **0.276** | **0.638** | **1.50** |
+
 - **What it means.**
-  - In this sector, what the abstract says and whether the family enters a growing CPC group add nothing to the team, the prior art and the recombination of classes.
-  - Used alone as baselines on the test years (run 4), they are no better than random. The model beats them as it beats family size and originality.
-  - This answers the kickoff's open question for our sector: the forward-looking indicators of the literature do not anticipate citations here, while notebook 50's combination of ingredients does (lift 1.5).
+  - **Hot subfield is the best single indicator** of the literature: families entering fast-growing CPC groups are cited more (lift 1.14). Added to the model it brings nothing, because the model already reads the same signal through its other ingredients.
+  - **Text novelty points the other way.** Abstracts close to earlier ones are cited more within 3 years (ROC AUC 0.41: reversed, it would be 0.59). In this sector the quickly cited inventions are improvements in established topics, not texts unlike anything before. Within 3 years, others build on what they already know. Kelly et al. find breakthroughs over decades, not 3 years.
+  - **The model beats all four literature indicators**, the best by 31 % (0.276 against 0.210). That is the kickoff's "compare with baselines from the literature, beat the baselines".
 
 **What the logistic regression reads (mean |SHAP|, `step4_importance.png`).**
 
