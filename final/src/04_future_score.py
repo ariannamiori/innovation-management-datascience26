@@ -59,6 +59,8 @@ FEATURES = ["n_inventors", "n_applicants", "academic", "family_size_pub", "pct_p
 HORIZONS = (3, 5)                            # forward-citation windows kept in the cache (config `horizon`)
 AGGS = ["mean", "sum", "top_decile", "max", "top3"]                                      # notebook 50, 7
 BASELINES = {"Baseline: family size at publication": "family_size_pub", "Baseline: originality alone": "originality"}
+EXTRA_BASELINES = {"Baseline: text novelty alone (Kelly et al.)": "text_novelty",   # the kickoff's literature
+                   "Baseline: hot subfield alone": "hot_subfield"}                   # indicators, used alone
 RULES = ["novelty", "far_novelty", "originality", "science", "growth"]                   # notebook 50, 5.2
 NAVY, ORANGE, BLUE, GREY, MID = "#002B49", "#EF7B00", "#4F7CA3", "#4A5A6A", "#8A9AAB"   # notebook 50 colours
 
@@ -561,7 +563,9 @@ def models_stage(feat: pd.DataFrame, kept: list[str] = ()) -> dict:
     """Train on the train years, compare on the test years, explain, retrain the best and score the newest. With
     kept extras, the logistic regression and the boosted trees are also trained with them."""
     kept = list(kept)
-    X = feat[FEATURES + kept].fillna(0)      # originality undefined (< 2 cited patents) -> 0 (notebook 6.4)
+    baselines = BASELINES | {k: c for k, c in EXTRA_BASELINES.items() if c in feat}
+    X = feat[FEATURES + [c for c in dict.fromkeys(kept + list(baselines.values())) if c not in FEATURES]].fillna(0)
+    # above: originality undefined (< 2 cited patents) -> 0 (notebook 6.4)
     lab = feat[feat.y.notna()]
     train, test = lab[lab.role == "train"], lab[lab.role == "test"]
     X_train, y_train, X_test, y_test = X.loc[train.index], train.y.astype(int), X.loc[test.index], test.y.astype(int)
@@ -578,7 +582,7 @@ def models_stage(feat: pd.DataFrame, kept: list[str] = ()) -> dict:
     proba = {name: m.fit(X_train[columns[name]], y_train).predict_proba(X_test[columns[name]])[:, 1]
              for name, m in models.items()}
     noise = np.random.default_rng(0).uniform(0, 1e-6, len(test))       # breaks ties at random for the baselines
-    rankings = {**proba, **{name: X_test[col].values + noise for name, col in BASELINES.items()}}
+    rankings = {**proba, **{name: X_test[col].values + noise for name, col in baselines.items()}}
     table = evaluate(y_test, rankings)
     cut = proba["Logistic regression"] >= 0.5
     print(f"Accuracy (why not to use it): always 'no' {(y_test == 0).mean():.0%} and finds 0 highly cited · "
@@ -587,7 +591,7 @@ def models_stage(feat: pd.DataFrame, kept: list[str] = ()) -> dict:
     print(table.drop(columns="k").round(3).to_string())
 
     best = table.loc[list(models), "average_precision"].idxmax()
-    best_baseline = table.loc[list(BASELINES), "average_precision"].max()
+    best_baseline = table.loc[list(baselines), "average_precision"].max()
     print(f"Best model: {best} (AP {table.at[best, 'average_precision']:.3f}, best baseline {best_baseline:.3f})")
     if table.at[best, "average_precision"] <= best_baseline:
         print("WARNING: the best model does not beat a baseline. Notebook 6.6: use the baseline (docs).")
@@ -781,7 +785,7 @@ def main(cfg=CONFIG, build: bool = False) -> None:
         extras_table.to_csv(path.with_name(path.stem + "_extras.csv"))
     figures = Path(cfg["figures"])
     figures.mkdir(parents=True, exist_ok=True)
-    plot_curves(m["y_test"], m["rankings"], [n for n in m["rankings"] if n not in BASELINES],
+    plot_curves(m["y_test"], m["rankings"], [n for n in m["rankings"] if not n.startswith("Baseline")],
                 figures / "step4_precision_recall.png")
     plot_importance(m["importance"], figures / "step4_importance.png")
     print(f"\nSaved: {path}, _all, _evaluation; figures in {figures}")

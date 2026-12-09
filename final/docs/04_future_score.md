@@ -3,7 +3,7 @@
 Code `src/04_future_score.py` · Parameters `config/sector.yaml` (section `future_score`) · Input `data/dataset_V6.csv` (Step 0), `outputs/tables/firm_map.csv` (`src/harmonize_firms.py`), `outputs/tables/present_scores.csv` (Step 3), PATSTAT on TIP · Output `outputs/tables/future_scores.csv`, `_all.csv`, `_evaluation.csv`, `_horizons.csv`, `_extras.csv`, `outputs/figures/step4_precision_recall.png`, `step4_importance.png`
 
 The future score asks which firms file today the inventions that will matter tomorrow. It is the x-axis of the Magic Quadrant ("completeness of vision"). New filings have no grants or citations yet, so they are scored only with what is known on the day they are published. The method is tutorial 5 (notebook 50) and the lecture *Predicting future value*, from the patent perspective. The kickoff asks for "your own algorithm on recent filings". Ours is the notebook's supervised method, with its rule-based score alongside, and three additions from the kickoff:
-- two extra ingredients, text novelty (Kelly et al., 2021) and early filing in hot subfields, kept only if they help on validation years;
+- two extra ingredients, text novelty (Kelly et al., 2021) and early filing in hot subfields, kept only if they help on validation years. They did not, so they are reported as tested and as literature baselines;
 - a check with the kickoff's 5-year horizon.
 
 ## How it works
@@ -61,7 +61,7 @@ The future score asks which firms file today the inventions that will matter tom
 | Text novelty method (`text_neighbours`) | TF-IDF, 5 nearest earlier abstracts, percentile within the year | notebook 4.6: surprise of a language model, on examples only | differs | the language model needs about a second per abstract on TIP's CPU: 26k abstracts would take hours. TF-IDF similarity is the kickoff's own source (Kelly et al.). Only earlier abstracts, and word weights learnt on them only: no leakage. The prior art grows about 20 times over the years, so the raw value falls with the year (printed): the percentile within the year removes that |
 | Text: missing | the middle of its year (0.5) | – | – | no English abstract in PATSTAT (`tls203`), or fewer than 50 earlier abstracts. The share is printed |
 | Hot subfield method (`hot_window`) | shares of the sector, two 5-year windows before the priority year | tutorial 1, 5.3: growth of a CPC group between two 5-year periods | same idea | only earlier years count (known at filing). Shares instead of counts, because the sector itself grows about 20 times: with counts every group would look hot. Missing (no family in the earlier window, growth undefined as in tutorial 1) = 0, no growth |
-| Baselines | family size at publication, originality alone, random | notebook 6.6 | same | if the best model does not beat them, the run warns. Notebook: then use the baseline |
+| Baselines | family size at publication, originality alone, random; with the extras' caches also text novelty alone and hot subfield alone | notebook 6.6 | same | if the best model does not beat them, the run warns. Notebook: then use the baseline |
 | Model choice | best average precision on the test years | notebook 6.6 | same | the test years are used once, so the "beats the baseline" claim stays honest |
 | Explanation | mean \|SHAP\| of the logistic regression | notebook 6.7 (`shap`) | same values | for a linear model the SHAP value is the coefficient × (value − training mean), exactly what `shap.LinearExplainer` gives. Computed directly, without the extra package |
 | Regression (6.8) | not used | notebook: "if your target is continuous" | – | our target is binary |
@@ -134,7 +134,26 @@ The family and model results are the same in both runs.
 - 79 % of the families highly cited at 3 years are highly cited at 5 years too.
 - The models beat the baselines at both horizons, by more at 5 years. The 3-year target is not what makes the result.
 
-**Extra ingredients (validation years 2017–2018).** To be filled from the next TIP run (`future_scores_extras.csv`). It needs the abstracts and CPC groups, which the first runs did not fetch.
+**Extra ingredients (run 3, validation years 2017–2018).**
+- **Data.** PATSTAT has an English abstract for 26,061 of the 26,226 families (99 %), and 65,700 family–group links.
+- **Coverage.** Text novelty is defined for 99–100 % of the train, test and newest families (90 % of history: the first years have too little prior art). Hot subfield is defined for 88–94 %.
+- **Decision.** Average precision on 2017–2018 (1,694 families, base rate 17.5 %), the models learning on 2011–2016:
+
+| Ingredients | Logistic regression | Boosted trees | Mean |
+|---|---|---|---|
+| notebook 50 | 0.297 | 0.272 | **0.284** |
+| + text novelty | 0.298 | 0.271 | 0.284 |
+| + hot subfield | 0.295 | 0.263 | 0.279 |
+| + both | 0.295 | 0.262 | 0.279 |
+
+- **Neither is kept.**
+  - Text novelty changes the average precision by less than 0.001.
+  - Hot subfield lowers it. It also drifts: its mean is 0.45 in train and 1.18 in the newest years, because the CPC groups of storage grew fastest after 2018.
+  - The final model has notebook 50's 12 ingredients. The test years were not used for this decision.
+- **What it means.**
+  - In this sector, what the abstract says and whether the family enters a growing CPC group add nothing to the team, the prior art and the recombination of classes.
+  - Used alone as baselines on the test years (run 4), they are no better than random. The model beats them as it beats family size and originality.
+  - This answers the kickoff's open question for our sector: the forward-looking indicators of the literature do not anticipate citations here, while notebook 50's combination of ingredients does (lift 1.5).
 
 **What the logistic regression reads (mean |SHAP|, `step4_importance.png`).**
 
