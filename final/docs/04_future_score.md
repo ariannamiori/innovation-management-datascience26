@@ -12,7 +12,7 @@ The future score asks which firms file today the inventions that will matter tom
 4. **Groups by priority year.** History 2000–2010 · train 2011–2018 · test 2019–2022 · newest 2023–2025.
 5. **Models.** The four classifiers of notebook 50 learn on the train years. On the test years they are compared on average precision, against two baselines and a random pick. The logistic regression is explained with SHAP values.
 6. **Newest families.** The best model is retrained on train + test and gives each newest family the probability of becoming highly cited.
-7. **Firms.** The predictions of each firm's newest families are aggregated (top 3). 100 = the average firm of the quadrant. The firms are the 10 of Step 3, and a firm with no newest family gets 0. The rule-based score of notebook 50 (section 5) is computed for the same firms.
+7. **Firms.** The predictions of each firm's newest families are aggregated (top 3). 100 = the average firm of the quadrant. The firms are those of Step 3 (its 10 largest and the private candidates of this step), and a firm with no newest family gets 0. The rule-based score of notebook 50 (section 5) is computed for the same firms.
 8. **Preview.** Present (Step 3) against future, cut at the medians. The figure and the advice (target or partner) are Step 5.
 
 | Ingredient | Column | Why it may anticipate value (notebook 50, 4) | Source |
@@ -66,7 +66,11 @@ The same as Step 3 (`state_firms` of `src/03_present_score.py`): only applicants
 
 ## Results
 
-Run on the cache of 2026-12-09 (built on TIP from PATSTAT PROD), with XGBoost. The first TIP run had no xgboost and used the fallback: see the check at the end.
+Two runs on TIP on 2026-12-09, from PATSTAT PROD, on the same cache:
+- **Run 1:** with Step 3's 10 largest firms. It found the candidates.
+- **Run 2:** with XGBoost and Step 3's shortlist, which adds the private candidates.
+
+The family and model results are the same in both runs.
 
 **Data.** 26,226 families have an invention application. 2,331 applications that are not inventions were dropped, which left 2,162 families out. Y02E is on 42 % of the families. Backward citations come mostly from search reports (SEA 125,764, APP 71,836, ISR 21,902); EXA (2,269) and OPP (25) were dropped.
 
@@ -126,35 +130,11 @@ Run on the cache of 2026-12-09 (built on TIP from PATSTAT PROD), with XGBoost. T
 
 53 % of the newest families have a state firm among their applicants.
 
-**The quadrant's firms (Step 3), top 3, 100 = average firm.** This run has Step 3's 10 largest only. The rerun with the shortlist adds the private candidates below and moves every score (100 = the average of the quadrant's firms).
-
-| Firm | Newest families | Top 3 | Prediction-based | Rule-based | Present | Quadrant |
-|---|---|---|---|---|---|---|
-| General Electric | 1 | 0.77 | 267 | 259 | 104 | Leader |
-| Toshiba | 8 | 0.53 | 185 | 49 | 104 | Leader |
-| Siemens | 15 | 0.42 | 145 | 128 | 82 | Visionary |
-| Hitachi | 19 | 0.38 | 134 | 38 | 96 | Visionary |
-| Panasonic | 22 | 0.28 | 99 | 54 | 124 | Leader |
-| Samsung SDI | 9 | 0.26 | 91 | 153 | 123 | Challenger |
-| Kyocera | 3 | 0.23 | 79 | 19 | 93 | Niche player |
-| NEC | 0 | 0 | 0 | 0 | 100 | Challenger |
-| LSIS | 0 | 0 | 0 | 0 | 96 | Niche player |
-| Sanyo Electric | 0 | 0 | 0 | 0 | 78 | Niche player |
-
-- **Present and future agree only loosely** (Spearman 0.37).
-- **Three of the 10 firms have no newest family.** NEC, LSIS and Sanyo (absorbed by Panasonic) no longer file in the sector.
-- **General Electric leads on one family.**
-  - Top 3 of 1 is that one family: the notebook's rule, kept, but not evidence.
-  - Kyocera has 3 families and Samsung SDI 9: fewer than the 5 the lecture asks for.
-- **The leaderboard.** Every aggregation puts GE, Toshiba and Siemens first. Hitachi and Panasonic lead on the patent count and the sum (they file most), and fall back on `mean`, `max` and `top3`.
-- **The rule-based score disagrees on Samsung SDI** (153 against 91) and on Toshiba and Hitachi. It rewards novelty and growth, the model rewards what was cited.
-
-**The quadrant's firms are not where the sector's future is.**
-- 164 of the 176 investable firms with 5+ newest families score above 100.
-- The 10 firms are the incumbents of Step 3's window (2010–18), almost all Japanese, Korean or European.
+**How the shortlist was built (run 1).** Run 1 scored Step 3's 10 largest firms. They are the incumbents of 2010–18, almost all Japanese, Korean or European:
+- 164 of the 176 investable firms with 5+ newest families scored above their average.
 - The newest filings with the highest predictions are Chinese: part of that is the office effect above.
 
-The 15 best investable firms outside the quadrant (`future_scores_all.csv`), each checked by hand on 2026-12-09. Co-filed = the share of its 2023–25 families with a state firm among the applicants. The owner comes from company sources; where none was found, from the co-filing and the name (marked *data*).
+The 15 best investable firms outside the quadrant in run 1 (`future_scores_all.csv`), each checked by hand on 2026-12-09. Co-filed = the share of its 2023–25 families with a state firm among the applicants. The owner comes from company sources; where none was found, from the co-filing and the name (marked *data*).
 
 | Firm | Newest families | Score | Co-filed | Main co-applicant | Owner | Decision |
 |---|---|---|---|---|---|
@@ -188,11 +168,43 @@ The 15 best investable firms outside the quadrant (`future_scores_all.csv`), eac
   - Next in line are Midea and Huawei (231 and 226): not added.
 - **Small enough to buy:** not checked yet.
 
+**The quadrant's firms (run 2), top 3, 100 = average firm of the quadrant.**
+
+| Firm | Newest families | Top 3 | Prediction-based | Rule-based | Present | Quadrant |
+|---|---|---|---|---|---|---|
+| CATL | 132 | 0.87 | 204 | 92 | 80 | Visionary |
+| Sungrow | 90 | 0.78 | 182 | 49 | 96 | Visionary |
+| General Electric | 1 | 0.77 | 180 | 353 | 112 | Leader |
+| Gotion (Hefei Guoxuan) | 27 | 0.77 | 180 | 168 | 32 | Visionary |
+| Delta Electronics | 20 | 0.68 | 159 | 82 | 106 | Leader |
+| Toshiba | 8 | 0.53 | 125 | 42 | 112 | Leader |
+| Siemens | 15 | 0.42 | 98 | 109 | 91 | Visionary |
+| Hitachi | 19 | 0.38 | 90 | 27 | 105 | Niche player |
+| Panasonic | 22 | 0.28 | 67 | 34 | 137 | Challenger |
+| Samsung SDI | 9 | 0.26 | 61 | 129 | 127 | Challenger |
+| Kyocera | 3 | 0.23 | 53 | 16 | 100 | Niche player |
+| NEC | 0 | 0 | 0 | 0 | 109 | Challenger |
+| LSIS | 0 | 0 | 0 | 0 | 107 | Challenger |
+| Sanyo Electric | 0 | 0 | 0 | 0 | 86 | Niche player |
+
+- **Present and future point in opposite directions** (Spearman −0.28). The incumbents lead in 2010–18 and file little since. The private Chinese firms are small in 2010–18 and lead the newest filings.
+- **The Visionaries are the 3 Chinese firms and Siemens.**
+  - CATL, Sungrow and Gotion have the best top 3 on 27–132 newest families, and the most newest families among the 14.
+  - Siemens is the closest call on the future axis (98, median 94). Hitachi is the closest on the present axis (105.4, median 105.7): a Niche player by a hair.
+- **The Leaders are General Electric, Delta and Toshiba.**
+  - General Electric leads on one newest family. Top 3 of 1 is that one family: the notebook's rule, kept, but not evidence.
+  - Delta's present score rests on 4 families (Step 3).
+  - Toshiba has 8 newest families.
+- **The Challengers are Panasonic and Samsung SDI**, the two largest present scores, and NEC and LSIS. NEC, LSIS and Sanyo (absorbed by Panasonic) have no newest family: they no longer file in the sector.
+- **The leaderboard.** CATL and Sungrow are 1st and 2nd on the patent count, the sum and the top 3. General Electric is 1st on the mean and the top decile, on its single family. Panasonic is 4th by patent count and 9th by top 3: it files a lot, but not what gets cited.
+- **The rule-based score disagrees** most on General Electric (353), Samsung SDI (129 against 61) and Sungrow (49 against 182). It rewards novelty and growth, the model rewards what was cited.
+- **The investable firms outside the quadrant.** 104 of the 158 with 5+ newest families score above the quadrant's average. The best are those Step 3 cannot score (Anhui Yousai 190, Wanbang 168, Ginlong 161), then Midea, Huawei and others: private, not added (see above).
+
 **Check: the fallback model.**
-- The first TIP run had no xgboost, so it used `HistGradientBoosting`.
-- The test table is the same: average precision 0.275, lift 1.49.
-- At firm level, Samsung SDI (131, Leader) and Panasonic (107, Challenger) swap: both sit near the median cut.
-- Their quadrant is not settled by the data. Install xgboost on TIP (`pip install xgboost`) so the outputs there match this table.
+- Run 1 had no xgboost and used `HistGradientBoosting`.
+- The test table hardly changes: average precision 0.275 against 0.276, lift 1.49 against 1.50.
+- At firm level, Samsung SDI and Panasonic swapped quadrants between the two models: both sit near the median cut.
+- Run 2 used XGBoost, the notebook's model.
 
 ## Earlier runs
 
@@ -234,6 +246,7 @@ Each one is to be tried only on validation years inside the training years, so t
 - **State firms.** Smaller state firms whose name shows no group are not caught (Step 3): 8 of the 15 best candidates above.
 - **Drift.** The newest families have fewer backward citations and family members only because PATSTAT has not caught up yet: the probabilities are low for 2023–25, only their ranking is used.
 - **Few newest families.** Top 3 of a firm with 1–3 families rests on those few (General Electric, Kyocera).
+- **Few past families.** The private firms' present scores rest on 1–18 families in 2010–18 (Step 3).
 
 ## How to run
 

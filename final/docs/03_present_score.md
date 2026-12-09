@@ -22,7 +22,7 @@ The present score ranks the sector's main firms by what has already happened to 
 
 ## Every choice, and why
 
-**Rule:** we do what tutorial 4 or the kickoff does, unless our sector gives a reason we can show with data. The script prints that data; the numbers below are from run 6.
+**Rule:** we do what tutorial 4 or the kickoff does, unless our sector gives a reason we can show with data. The script prints that data; the numbers below are from run 7 (run 6 for the window and the 10 largest: unchanged).
 
 | Choice | Value | Normal way | Same? | Why |
 |---|---|---|---|---|
@@ -49,33 +49,39 @@ The present score ranks the sector's main firms by what has already happened to 
 - **State firms.** PATSTAT does not say who owns a company: State Grid is tagged COMPANY like Panasonic. A firm is a state firm if:
   1. its label contains STATE GRID, POWER GRID, POWER SUPPLY BUREAU or ELECTRIC POWER RESEARCH, words used only by the Chinese state grids and their branches and institutes. Only the label is read, because some applicant names of private firms contain these words (ABB POWER GRIDS, SUNGROW POWER SUPPLY). POWER SUPPLY alone is not used: it also names private makers (GOODWE POWER SUPPLY TECHNOLOGY);
   2. or it is in the config list of state groups whose name does not show it, with its owner: NARI, Xuji, Huaneng, KEPCO, PowerChina and others. On 2026-12-09 the state firms found among Step 4's best candidates were added (Three Gorges, State Grid and SOE units, see `docs/04_future_score.md`).
-- **Effect.** 34 state firms with 591 families are left out (`present_scores_excluded.csv`). Only State Grid (384 families) would have been among the 10 largest. Excluded firms still count in the sector: in the denominator of volume and in the citation cohorts.
+- **Effect.** 47 state firms with 616 families are left out (run 7; 34 with 591 before the additions of Step 4) (`present_scores_excluded.csv`). Only State Grid (384 families) would have been among the 10 largest. Excluded firms still count in the sector: in the denominator of volume and in the citation cohorts.
 
-## Results (run 6)
+## Results (run 7)
 
-Run 6 scored the 10 largest only. Rerun on TIP with the shortlist to add the 7 private firms (the scores of all firms move: 100 = the average scored firm).
+Run 7 scores the shortlist `config/firms_to_score.csv`: run 6's 10 largest and 4 of the 7 private firms from Step 4. Wanbang, Ginlong and Anhui Yousai have no family in 2010–2018 and are not scored.
 
 | Rank | Firm | Families | Influence | Success | Globalization | Score |
 |---:|---|---:|---:|---:|---:|---:|
-| 1 | Panasonic | 98 | 1.11 | 0.76 | 2.48 | 124 |
-| 2 | Samsung SDI | 47 | 1.84 | 0.60 | 3.04 | 123 |
-| 3 | General Electric | 56 | 1.00 | 0.71 | 2.66 | 104 |
-| 4 | Toshiba | 54 | 0.98 | 0.67 | 2.94 | 104 |
-| 5 | NEC | 73 | 1.05 | 0.58 | 2.00 | 100 |
-| 6 | Hitachi | 68 | 0.82 | 0.66 | 2.07 | 96 |
-| 7 | LSIS | 76 | 0.48 | 0.76 | 2.22 | 96 |
-| 8 | Kyocera | 42 | 0.74 | 0.73 | 2.74 | 93 |
-| 9 | Siemens | 61 | 0.53 | 0.39 | 2.77 | 82 |
-| 10 | Sanyo Electric | 59 | 0.71 | 0.44 | 1.83 | 78 |
+| 1 | Panasonic | 98 | 1.11 | 0.76 | 2.48 | 137 |
+| 2 | Samsung SDI | 47 | 1.84 | 0.60 | 3.04 | 127 |
+| 3 | General Electric | 56 | 1.00 | 0.71 | 2.66 | 112 |
+| 4 | Toshiba | 54 | 0.98 | 0.67 | 2.94 | 112 |
+| 5 | NEC | 73 | 1.05 | 0.58 | 2.00 | 109 |
+| 6 | LSIS | 76 | 0.48 | 0.76 | 2.22 | 107 |
+| 7 | Delta Electronics | 4 | 1.66 | 0.90 | 2.50 | 106 |
+| 8 | Hitachi | 68 | 0.82 | 0.66 | 2.07 | 105 |
+| 9 | Kyocera | 42 | 0.74 | 0.73 | 2.74 | 100 |
+| 10 | Sungrow | 18 | 1.38 | 0.71 | 2.17 | 96 |
+| 11 | Siemens | 61 | 0.53 | 0.39 | 2.77 | 91 |
+| 12 | Sanyo Electric | 59 | 0.71 | 0.44 | 1.83 | 86 |
+| 13 | CATL | 3 | 1.39 | 0.67 | 1.67 | 80 |
+| 14 | Gotion (Hefei Guoxuan) | 1 | 0.84 | 0.00 | 1.00 | 32 |
 
-4,142 families in 2010–2018. The next firms are Mitsubishi Electric (33 families), ABB (32) and Johnson Controls (23).
+- **Same order for the 10 largest.** Run 6's ranking holds, except that LSIS and Hitachi swap. The scores are higher because the 4 small portfolios pull the average down.
+- **The 4 private firms are small in 2010–2018.** Their volume is close to 0, so they rank on the rates of very few families.
+  - Delta Electronics is 7th on 4 families (10 decisions): cited 1.7 times its cohort, 90 % granted.
+  - Sungrow, with 18 families, is the only one at Step 3's own minimum of 10 (`min_families`). The shortlist skips that minimum.
+  - Gotion rests on 1 family (not granted).
+  - These rates are fragile, which is the reason for `min_families`. Delta is 1st without volume and 11th without influence. Read them as "small in the past", the Visionary's side of the quadrant.
+- **Two leaders, two ways.** Panasonic has the largest portfolio and is at or above the average on all four indicators. Samsung SDI is half its size, but its families are cited 1.8 times as often as their cohort.
+- **Volume now counts most** (51 points between the best and the worst firm, influence 33, success 37, globalization 22): the small private portfolios widen the gap. Without volume, the ranking correlates 0.59 with ours.
 
-- **Two leaders, two ways.** Panasonic is at or above the average on all four indicators and has the largest portfolio. Samsung SDI is half its size, but its families are cited 1.8 times as often as their cohort. Both are 1st or 2nd in every robustness setting except one: without influence, Samsung SDI is 6th.
-- **Influence counts most.** With equal weights, an indicator moves the score as much as firms differ on it. The gap between the best and the worst firm is 37 points on influence, 22 on volume, 15 on success and 12 on globalization. Without influence, the ranking correlates 0.67 with ours, below the tutorial's 0.8. LSIS shows why: 7th with influence, 2nd without (cited half as often as its cohort, granted 76 %).
-- **Who trails.** Siemens and Sanyo are 9th or 10th in every setting but one (without success, Siemens is 7th): 39 % and 44 % of their applications are granted.
-- **No Chinese firm.** The largest Chinese applicants of 2010–2018 are state firms. The private ones grew later: CATL has 3 families in 2010–2018 and 176 from 2019, Sungrow 19 and 200, BYD 12 and 50 (name export). They are for Step 4.
-
-**Robustness** (Spearman with our ranking): without volume 0.90 · without influence 0.67 · without success 0.92 · without globalization 0.93 · tutorial "impact first" weights 0.96 · "size first" 0.84 · RRF 0.84 · log volume 0.90.
+**Robustness** (Spearman with our ranking): without volume 0.59 · without influence 0.82 · without success 0.92 · without globalization 0.93 · tutorial "impact first" weights 0.83 · "size first" 0.87 · RRF 0.85 · log volume 0.84.
 
 ## Earlier runs
 
@@ -84,7 +90,7 @@ Runs 1–4 used the earlier family list (v4) and manual merges in the firm map. 
 - 2019 had been added for coverage, which is not the tutorial's test.
 - The 15th place fell on a tie at 23 families.
 
-Run 6 starts again from the normal way (table above).
+Run 6 starts again from the normal way: the 10 largest only, in the same order as run 7 except Hitachi 6th and LSIS 7th. Influence counted most there (37 points between best and worst firm); without it, the ranking correlated 0.67 with ours. No Chinese firm was among the 10: the largest Chinese applicants of 2010–2018 are state firms, and the private ones grew later (CATL 3 families in 2010–2018 and 176 from 2019, Sungrow 19 and 200). Run 7 adds them through the shortlist (table above).
 
 ## Outputs
 
@@ -95,6 +101,7 @@ Run 6 starts again from the normal way (table above).
 ## Limitations
 
 - **Relative scores.** 100 is the average of the scored firms: adding or removing a firm moves everyone.
+- **Small portfolios.** The 4 private firms of the shortlist have 1–18 families in the window: their rates rest on very few decisions.
 - **Success mixes offices.** Each office has its own grant practice. EP alone would be one standard, but it covers only 8 % of the families.
 - **Firm map.** It sees only names. A rename stays two firms (LSIS and LS ELECTRIC), and a subsidiary whose name does not show its owner is a firm of its own (Sanyo Electric, owned by Panasonic).
 - **State firms.** Only the largest were checked by hand. Smaller state firms are left out only if their label has a state word. One probable false positive: JIANGSU DAHANG MICRO POWER GRID TECHNOLOGY (1 family, outside the window). KEPCO is majority state-owned but partly listed on the stock market.
