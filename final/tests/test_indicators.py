@@ -350,3 +350,54 @@ def test_future_score_end_to_end_on_synthetic_data(tmp_path):
     extras = pd.read_csv(tmp_path / "future_scores_extras.csv", index_col=0)
     assert {"notebook 50", "+ text_novelty", "+ hot_subfield"} <= set(extras.index)
     assert set(pd.read_csv(tmp_path / "future_scores_horizons.csv", index_col=0).columns) == {"H = 3", "H = 5"}
+
+
+# --------------------------------------------------------------------------- Step 5 · Magic Quadrant
+mq = importlib.import_module("05_quadrant")
+
+
+def test_quadrant_cut_and_first_advice():
+    """Notebook 50, 8: median cut; a Visionary small enough to buy is a target, a large one or a Challenger a
+    partner; Leaders and Niche players get no first advice."""
+    present = pd.Series({"A": 130, "B": 120, "C": 80, "D": 70, "E": 90, "F": 110})
+    future = pd.Series({"A": 150, "B": 50, "C": 160, "D": 40, "E": 170, "F": 60})
+    q = mq.quadrant(present, future)
+    assert q.to_dict() == {"A": "Leader", "B": "Challenger", "C": "Visionary", "D": "Niche player",
+                           "E": "Visionary", "F": "Challenger"}
+    a = mq.advice(q, large={"E"})
+    assert a.to_dict() == {"A": "", "B": "partner?", "C": "acquisition target?", "D": "", "E": "partner?",
+                           "F": "partner?"}
+    assert mq.quadrant(present, future, "average").to_dict()["F"] == "Challenger"
+
+
+def test_stability_counts_every_present_and_future_setting():
+    """Ranks are enough for a median cut; a firm that changes side in one of two present settings is stable in
+    half of them."""
+    scores = pd.DataFrame({"present": [130, 120, 80, 70], "future": [150, 50, 160, 40]}, index=list("ABCD"))
+    ranks = pd.DataFrame({"ours": [1, 2, 3, 4], "other": [3, 2, 1, 4]}, index=list("ABCD"))
+    future = pd.DataFrame({"top3": [150, 50, 160, 40]}, index=list("ABCD"))
+    s = mq.stability(scores, ranks, future)
+    assert s.shape == (4, 2)
+    assert s[("ours", "top3")].to_dict() == {"A": "Leader", "B": "Challenger", "C": "Visionary", "D": "Niche player"}
+    assert s[("other", "top3")]["A"] == "Visionary" and s[("other", "top3")]["C"] == "Leader"
+
+
+def test_quadrant_end_to_end(tmp_path):
+    """The run joins Steps 3 and 4, writes the table, the settings and the figure."""
+    firms = list("ABCDEF")
+    pd.DataFrame({"firm": firms, "families": [50, 40, 3, 20, 30, 25], "score": [130, 120, 80, 70, 90, 110]}).to_csv(
+        tmp_path / "present.csv", index=False)
+    pd.DataFrame({"firm": firms, "ours": range(1, 7), "log volume": [2, 1, 3, 4, 6, 5]}).to_csv(
+        tmp_path / "present_robustness.csv", index=False)
+    fut = pd.DataFrame({"firm": firms, "newest_families": [10, 0, 30, 2, 8, 6], "future": [150, 0, 160, 40, 170, 60]})
+    for c in mq.FUTURE_SETTINGS:
+        fut[c] = fut.future
+    fut.to_csv(tmp_path / "future.csv", index=False)
+    cfg = {**mq.CONFIG, "present_csv": tmp_path / "present.csv", "robustness_csv": tmp_path / "present_robustness.csv",
+           "future_csv": tmp_path / "future.csv", "cache": tmp_path / "none.csv", "output_csv": tmp_path / "q.csv",
+           "figure": tmp_path / "q.png", "large_groups": {"E"}, "recommended": "C", "short_names": {}}
+    t = mq.main(cfg)
+    assert t.loc["C", "advice"] == "acquisition target?" and t.loc["E", "advice"] == "partner?"
+    assert t.loc["B", "few_patents"] == False and t.loc["D", "few_patents"] == True   # 0 newest = stopped filing
+    assert t.stability.between(0, 1).all() and (tmp_path / "q.png").stat().st_size > 0
+    assert pd.read_csv(tmp_path / "q_stability.csv", index_col=0).shape == (6, 12)

@@ -98,11 +98,28 @@ future_score:                # Step 4 · src/04_future_score.py · notebook 50 (
   min_newest_families: 5       # lecture: about 5 new families before a firm's share means anything (all-firms table)
   rule_weights: {novelty: 0.2, far_novelty: 0.2, growth: 0.2, originality: 0.2, science: 0.2}   # equal
   future: prediction-based     # the x-axis: prediction-based (notebook 50 default) or rule-based
-  large_groups: [PANASONIC, SAMSUNG SDI, GENERAL ELECTRIC, TOSHIBA, NEC, HITACHI, LSIS, KYOCERA, SIEMENS, SANYO ELECTRIC]
-                               # (Step 5) too large for Enel to buy: a Visionary among them is a partner (notebook 50, LARGE)
 
-quadrant:                    # (not used yet: Step 5)
-  split: median              # where the axes are cut: median of the scored firms (or 100 = average)
+quadrant:                    # Step 5 · src/05_quadrant.py · notebook 50, section 8 · reasons: docs/05_quadrant.md
+  output_csv: outputs/tables/quadrant.csv        # _stability.csv written next to it
+  figure: outputs/figures/step5_magic_quadrant.png
+  split: median              # where the axes are cut: median of the scored firms (notebook 50) or average (100)
+  large_groups:              # too large for Enel to buy (notebook 50, LARGE): a Visionary among them is a partner
+    # the incumbents of Step 3: conglomerates with a storage business (Sanyo belongs to Panasonic, LSIS to LS Group)
+    [PANASONIC, SAMSUNG SDI, GENERAL ELECTRIC, TOSHIBA, NEC, HITACHI, LSIS, KYOCERA, SIEMENS, SANYO ELECTRIC,
+    # market value in 2026 against Enel's ~110 bn USD (sources: docs/05_quadrant.md)
+     CONTEMPORARY AMPEREX TECHNOLOGY,   # CATL ~250 bn USD
+     DELTA ELECTRONICS,                 # ~130 bn USD
+     SUNGROW]                           # ~32 bn USD, and a listed national champion
+    # not large: HEFEI GUOXUAN HIGH TECH POWER ENERGY (Gotion, ~10 bn USD; Volkswagen holds about a fifth)
+  short_names:               # labels on the figure
+    CONTEMPORARY AMPEREX TECHNOLOGY: CATL
+    HEFEI GUOXUAN HIGH TECH POWER ENERGY: Gotion
+    GENERAL ELECTRIC: GE
+    SANYO ELECTRIC: Sanyo
+    DELTA ELECTRONICS: Delta
+    SAMSUNG SDI: Samsung SDI
+    LSIS: LSIS
+    NEC: NEC
 
-recommendation:              # (not used yet: Step 6)
+recommendation:              # Step 6 (Step 5 highlights it on the quadrant)
   firm: null                 # the firm picked from the quadrant
