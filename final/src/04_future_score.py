@@ -1,29 +1,29 @@
 """
-Step 4 · Future score: which firms will matter tomorrow (x-axis of the Magic Quadrant)
+Step 4 · Future score: which firms file today the inventions that will matter tomorrow
 Team 27 · Utility-scale energy storage · client Enel
 
-Method: tutorial_5/50_predicting_future_value.ipynb (notebook 50) and the lecture "Predicting future value".
-Every choice and its reason: docs/04_future_score.md. The run prints the numbers behind each choice.
+Method: tutorial_5/50_predicting_future_value.ipynb (notebook 50) and the lecture "Predicting future value",
+from the patent perspective. Every choice and its reason: docs/04_future_score.md. The run prints the numbers
+behind each choice.
 
-    1. one row per family: the ingredients known when it is first published (notebook 50, section 4) and the
-       target, the forward citations in the H years after its priority year (6.3)
-    2. more ingredients, tried one at a time on validation years INSIDE the training years (the test years
-       stay unseen); the best set of ingredients is kept
-    3. four classifiers learn on the training years and are compared on the test years with average precision,
-       against the baselines family size at publication and originality alone (6.5-6.6)
-    4. the best model, retrained on every labelled family, scores the newest families (6.9)
-    5. from families to firms: mean, sum, top decile, max, top 3 of the predictions (7); rule-based score (5)
-    6. the quadrant: present score (Step 3) and future score of the same firms (8)
+    1. one row per family: the ingredients known when it is first published (notebook 50, section 4)
+    2. the target: forward citations within H years of the priority year, top share of its year (6.1-6.3)
+    3. four classifiers learn on the train years and are compared on the test years with average precision,
+       against two baselines and a random pick (6.5-6.6); the logistic regression is explained (6.7)
+    4. the best model, retrained on train + test, scores the newest families (6.9)
+    5. from families to firms: mean, sum, top decile, max, top 3 (7) and the rule-based score (5)
+    6. a preview of the quadrant: present (Step 3) against future, cut at the medians (8; the figure is Step 5)
 
-Input   config/sector.yaml, data/dataset_V6.csv (families, abstracts), outputs/tables/firm_map.csv,
-        outputs/tables/present_scores.csv (Step 3: the firms of the quadrant)
-Cache   outputs/tables/step4_families.csv, step4_family_firms.csv: built from PATSTAT on TIP the first time
+Input   config/sector.yaml (future_score, investable), data/dataset_V6.csv, outputs/tables/firm_map.csv,
+        outputs/tables/present_scores.csv (Step 3: the firms of the quadrant and their present score)
+Cache   outputs/tables/step4_families.csv, step4_family_firms.csv: built from PATSTAT on TIP when missing
         (or with --build); with them the rest runs anywhere
-Output  outputs/tables/future_scores.csv              the quadrant's firms: both future scores, present score, quadrant
-        outputs/tables/future_scores_all.csv          every investable firm with enough newest families
-        outputs/tables/future_scores_evaluation.csv   every variant, model and baseline on validation and test years
-        outputs/figures/step4_precision_recall.png, step4_quadrant.png
+Output  outputs/tables/future_scores.csv             the quadrant's firms: both future scores, present score
+        outputs/tables/future_scores_all.csv         every investable firm with enough newest families
+        outputs/tables/future_scores_evaluation.csv  models, baselines and random on the test years
+        outputs/figures/step4_precision_recall.png, step4_importance.png
 
+From final/:
     python src/04_future_score.py            # on TIP the first time (builds the cache), then anywhere
     python src/04_future_score.py --build    # rebuild the cache from PATSTAT
 """
@@ -47,22 +47,16 @@ from sklearn.svm import SVC
 from common import CONFIG_PATH, load_config
 from harmonize_firms import firm_of          # psn_name -> firm (docs/harmonize_firms.md)
 
-step3 = importlib.import_module("03_present_score")   # state_firms: the same investable rule as Step 3
+step3 = importlib.import_module("03_present_score")   # load_family_ids, state_firms: the same rules as Step 3
 
 ROOT = CONFIG_PATH.parents[1]                # final/: the paths in the config are relative to it
 FEATURES = ["n_inventors", "n_applicants", "academic", "family_size_pub", "pct_pub", "backward_pat", "backward_npl",
-            "originality", "new_pair", "new_pair_far", "n_groups", "n_subclasses"]     # notebook 50, 6.4
-AT_PUBLICATION = ["family_size_pub", "pct_pub"]          # already measured on the day of the first publication
-EXTRAS = {                                               # the measures tried on top of the tutorial (docs)
-    "offices at publication": ["us_pub", "ep_pub", "cn_pub"],
-    "X/Y citations": ["backward_xy"],
-    "hot group": ["hot_group"],
-    "experience": ["applicant_prior"],
-    "text novelty": ["text_novelty"],
-}
-OFFICES = ["US", "EP", "CN"]
-AGGS = ["mean", "sum", "top_decile", "max", "top3"]      # notebook 50, section 7
+            "originality", "new_pair", "new_pair_far", "n_groups", "n_subclasses"]      # notebook 50, 6.4
+HORIZONS = (3, 5)                            # forward-citation windows kept in the cache (config `horizon`)
+AGGS = ["mean", "sum", "top_decile", "max", "top3"]                                      # notebook 50, 7
 BASELINES = {"Baseline: family size at publication": "family_size_pub", "Baseline: originality alone": "originality"}
+RULES = ["novelty", "far_novelty", "originality", "science", "growth"]                   # notebook 50, 5.2
+NAVY, ORANGE, BLUE, GREY, MID = "#002B49", "#EF7B00", "#4F7CA3", "#4A5A6A", "#8A9AAB"   # notebook 50 colours
 
 
 def build_config(path: str | Path = CONFIG_PATH) -> dict:
@@ -70,13 +64,12 @@ def build_config(path: str | Path = CONFIG_PATH) -> dict:
     y = load_config(path)
     f, inv = y["future_score"], y["investable"]
     return dict(
-        input_csv=ROOT / y["families_csv"], output_csv=ROOT / f["output_csv"], cache=ROOT / f["cache"],
-        figures=ROOT / f["figures"], present_csv=ROOT / y["present_score"]["output_csv"],
+        input_csv=ROOT / y["families_csv"], present_csv=ROOT / y["present_score"]["output_csv"],
+        output_csv=ROOT / f["output_csv"], cache=ROOT / f["cache"], figures=ROOT / f["figures"],
         env=y["patstat"]["env"], chunk=y["patstat"]["chunk"],
-        sector=inv["sector"], state_words=inv["state_words"], state_firms=inv["state_firms"] or {},
-        **{k: f[k] for k in ["keep_ipr", "horizon", "last_citation_year", "top_share", "train_years",
-                             "validation_years", "test_years", "newest_years", "aggregation", "min_newest_families",
-                             "rule_weights", "future", "large_groups", "bootstrap"]},
+        state_words=inv["state_words"], state_firms=inv["state_firms"] or {},
+        **{k: f[k] for k in ["keep_ipr", "horizon", "last_citation_year", "top_share", "train_years", "test_years",
+                             "newest_years", "aggregation", "min_newest_families", "rule_weights", "future"]},
     )
 
 
@@ -84,410 +77,368 @@ CONFIG = build_config()
 
 
 # --------------------------------------------------------------------------- 1. PATSTAT (TIP only)
-def fetch_from_patstat(family_ids: list[int], env: str, chunk: int) -> dict:
-    """The tables of notebook 50: applications, CPC, people, backward citations with their search-report category,
-    CPC subclasses of the cited patents, forward family citations with the year of the citing family."""
+def fetch_from_patstat(family_ids: list[int], env: str, chunk: int, keep_ipr: list[str]) -> dict:
+    """The tables of notebook 50 for the sector's families: applications, CPC, people, backward citations
+    (and the CPC of the cited patents), family-to-family citations dated by the citing family."""
     from sqlalchemy import func
     from epo.tipdata.patstat import PatstatClient
-    from epo.tipdata.patstat.database import models as m
-    A, C, P, PA = m.TLS201_APPLN, m.TLS224_APPLN_CPC, m.TLS206_PERSON, m.TLS207_PERS_APPLN
-    PUB, CIT, FC = m.TLS211_PAT_PUBLN, m.TLS212_CITATION, m.TLS228_DOCDB_FAM_CITN
+    from epo.tipdata.patstat.database.models import (
+        TLS201_APPLN as A, TLS206_PERSON as P, TLS207_PERS_APPLN as PA, TLS211_PAT_PUBLN as PUB,
+        TLS212_CITATION as CIT, TLS224_APPLN_CPC as C, TLS228_DOCDB_FAM_CITN as F,
+    )
     patstat = PatstatClient(env=env)
     db = patstat.orm()
-
-    def run(make_query, ids, columns):       # one query per chunk of ids, so each IN (...) stays small
-        ids = [int(i) for i in pd.unique(pd.Series(list(ids)).dropna())]
-        parts = [patstat.df(make_query(ids[i:i + chunk])) for i in range(0, len(ids), chunk)]
-        parts = [p for p in parts if len(p)]
-        return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=columns)
-
     symbol = func.replace(C.cpc_class_symbol, " ", "")
-    raw = {}
+
+    def run(make_query, ids):                # one query per chunk of ids, so each IN (...) stays small
+        ids = [int(i) for i in ids]
+        parts = [patstat.df(make_query(ids[i:i + chunk])) for i in range(0, len(ids), chunk)]
+        return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+
     try:
-        cols = ["appln_id", "docdb_family_id", "appln_auth", "ipr_type", "appln_filing_date", "earliest_filing_year",
-                "earliest_publn_date"]
-        raw["members"] = run(lambda c: db.query(*(getattr(A, k) for k in cols)).filter(A.docdb_family_id.in_(c)),
-                             family_ids, cols)
-        raw["members"] = raw["members"][raw["members"].appln_id < 900_000_000]       # PATSTAT dummy applications
-        apps = raw["members"].appln_id
-        raw["cpc"] = run(lambda c: db.query(C.appln_id, symbol.label("cpc")).filter(C.appln_id.in_(c)),
-                         apps, ["appln_id", "cpc"]).drop_duplicates()
-        cols = ["appln_id", "person_id", "applt_seq_nr", "invt_seq_nr"]
-        raw["people"] = run(lambda c: db.query(*(getattr(PA, k) for k in cols), P.psn_name, P.psn_sector)
-                            .join(P, P.person_id == PA.person_id).filter(PA.appln_id.in_(c)),
-                            apps, cols + ["psn_name", "psn_sector"])
-        raw["pubs"] = run(lambda c: db.query(PUB.pat_publn_id, PUB.appln_id).filter(PUB.appln_id.in_(c)),
-                          apps, ["pat_publn_id", "appln_id"])
-        cols = ["pat_publn_id", "citn_replenished", "citn_id", "citn_origin", "cited_pat_publn_id", "cited_npl_publn_id"]
-        raw["bw"] = run(lambda c: db.query(*(getattr(CIT, k) for k in cols)).filter(CIT.pat_publn_id.in_(c)),
-                        raw["pubs"].pat_publn_id, cols)
-        cols = ["pat_publn_id", "citn_replenished", "citn_id", "citn_categ"]
-        try:                                  # X, Y, A... of each citation (only needed for one extra ingredient)
-            K = m.TLS215_CITN_CATEG
-            raw["cat"] = run(lambda c: db.query(*(getattr(K, k) for k in cols)).filter(K.pat_publn_id.in_(c)),
-                             raw["bw"].pat_publn_id, cols).drop_duplicates()
-        except Exception as e:                # noqa: BLE001  (the rest of the step does not need it)
-            print(f"TLS215 not read ({e}): backward_xy = 0")
-            raw["cat"] = pd.DataFrame(columns=cols)
-        cited = raw["bw"].cited_pat_publn_id[raw["bw"].cited_pat_publn_id > 0]
-        raw["cited_cpc"] = run(lambda c: db.query(PUB.pat_publn_id.label("cited_pat_publn_id"),
-                                                  func.substr(symbol, 1, 4).label("subclass"))
-                               .join(C, C.appln_id == PUB.appln_id).filter(PUB.pat_publn_id.in_(c)).distinct(),
-                               cited, ["cited_pat_publn_id", "subclass"])
-        fcit = run(lambda c: db.query(FC.docdb_family_id.label("citing_family"),
-                                      FC.cited_docdb_family_id.label("cited_family"))
-                   .filter(FC.cited_docdb_family_id.in_(c)), family_ids, ["citing_family", "cited_family"])
+        apps = run(lambda c: db.query(A.appln_id, A.docdb_family_id, A.appln_auth, A.ipr_type, A.appln_filing_date,
+                                      A.earliest_publn_date, A.earliest_filing_year)
+                   .filter(A.docdb_family_id.in_(c)), family_ids)
+        apps = apps[apps.appln_id < 900_000_000]                 # PATSTAT dummy applications
+        for col in ["appln_auth", "ipr_type"]:
+            apps[col] = apps[col].astype(str).str.strip()
+        keep = apps.ipr_type.isin(keep_ipr)                      # inventions only, as Step 3
+        print(f"Dropped {(~keep).sum():,} applications that are not {keep_ipr} "
+              f"({apps.docdb_family_id.nunique() - apps[keep].docdb_family_id.nunique():,} families had no other)")
+        apps = apps[keep]
+        ids = apps.appln_id.unique()
+        cpc = run(lambda c: db.query(C.appln_id, symbol.label("cpc")).filter(C.appln_id.in_(c)), ids)
+        people = run(lambda c: db.query(PA.appln_id, PA.person_id, PA.applt_seq_nr, PA.invt_seq_nr, P.psn_name,
+                                        P.psn_sector)
+                     .join(P, P.person_id == PA.person_id).filter(PA.appln_id.in_(c)), ids)
+        pubs = run(lambda c: db.query(PUB.pat_publn_id, PUB.appln_id).filter(PUB.appln_id.in_(c)), ids)
+        bw = run(lambda c: db.query(CIT.pat_publn_id, CIT.citn_origin, CIT.cited_pat_publn_id,
+                                    CIT.cited_npl_publn_id).filter(CIT.pat_publn_id.in_(c)), pubs.pat_publn_id.unique())
+        bw = bw.merge(pubs, on="pat_publn_id")
+        cited = bw.cited_pat_publn_id[bw.cited_pat_publn_id > 0].unique()
+        cited_cpc = run(lambda c: db.query(PUB.pat_publn_id.label("cited_pat_publn_id"), symbol.label("cpc"))
+                        .join(C, C.appln_id == PUB.appln_id).filter(PUB.pat_publn_id.in_(c)), cited)
+        fcit = run(lambda c: db.query(F.docdb_family_id.label("citing_family"),
+                                      F.cited_docdb_family_id.label("cited_family"))
+                   .filter(F.cited_docdb_family_id.in_(c)), family_ids)
         years = run(lambda c: db.query(A.docdb_family_id.label("citing_family"),
                                        func.min(A.earliest_publn_year).label("citing_year"))
                     .filter(A.docdb_family_id.in_(c)).filter(A.earliest_publn_year < 9999)
-                    .group_by(A.docdb_family_id), fcit.citing_family, ["citing_family", "citing_year"])
-        raw["fcit"] = fcit.merge(years, on="citing_family", how="left")
+                    .group_by(A.docdb_family_id), fcit.citing_family.unique())
+        fcit = fcit.merge(years, on="citing_family", how="left")
     finally:
         try:
             patstat.close_session()          # avoids a harmless error message at exit
-        except Exception:                    # noqa: BLE001
+        except Exception:
             pass
-    print(f"PATSTAT ({env}): " + ", ".join(f"{len(v):,} {k}" for k, v in raw.items()))
-    return raw
+    print(f"PATSTAT ({env}): {len(apps):,} applications, {len(cpc):,} CPC rows, {len(people):,} person links, "
+          f"{len(bw):,} backward citations, {len(fcit):,} citing-cited family pairs")
+    return dict(apps=apps, cpc=cpc, people=people, bw=bw, cited_cpc=cited_cpc, fcit=fcit)
 
 
 # --------------------------------------------------------------------------- 2. the ingredients (notebook 50, 4)
-def ingredients(fam: pd.DataFrame, apps: pd.DataFrame, raw: dict) -> pd.DataFrame:
-    """Sections 4.1 and 4.3-4.7, read from the applications `apps` only, plus two extras (X/Y share, hot group)."""
-    family_of = apps.set_index("appln_id").docdb_family_id
-    out = pd.DataFrame(index=fam.index)
+def split_cpc(cpc: pd.DataFrame) -> pd.DataFrame:
+    """CPC rows with their main group (before the slash), subclass (4 characters) and section (1st letter)."""
+    c = cpc.assign(cpc=cpc.cpc.astype(str).str.replace(" ", "", regex=False))
+    return c.assign(group=c.cpc.str.split("/").str[0], subclass=c.cpc.str[:4], section=c.cpc.str[0])
 
-    # 4.1 team and applicants
-    p = raw["people"][raw["people"].appln_id.isin(family_of.index)]
-    p = p.assign(f=p.appln_id.map(family_of))
+
+def technologies(cpc: pd.DataFrame) -> pd.DataFrame:
+    """The CPC codes that are technologies: no indexing codes (main group 2000 and above, notebook 4.5) and no
+    section Y (tags such as Y02E, on most of our families: docs)."""
+    c = split_cpc(cpc)
+    number = pd.to_numeric(c.group.str[4:], errors="coerce")
+    return c[(number < 2000) & (c.section != "Y")]
+
+
+def first_publication(apps: pd.DataFrame) -> pd.DataFrame:
+    """One row per family: priority year, date and year of its first publication at any office (t0 of 4.2)."""
+    a = apps.assign(publn=pd.to_datetime(apps.earliest_publn_date, errors="coerce"))   # 9999-12-31 -> missing
+    g = a.groupby("docdb_family_id")
+    fam = pd.DataFrame({"priority_year": g.earliest_filing_year.min(), "t0_date": g.publn.min()})
+    fam["published"] = fam.t0_date.dt.year
+    return fam
+
+
+def family_at_publication(apps: pd.DataFrame, t0_date: pd.Series) -> pd.DataFrame:
+    """Notebook 4.2: offices where the family is filed by its first publication (WO is not an office), and
+    whether it has a PCT request by then. Later filings (national phases at 30 months) would be leakage."""
+    filed = pd.to_datetime(apps.appln_filing_date, errors="coerce")
+    at = apps[filed <= apps.docdb_family_id.map(t0_date)]
+    return pd.DataFrame({
+        "family_size_pub": at[at.appln_auth != "WO"].groupby("docdb_family_id").appln_auth.nunique(),
+        "pct_pub": at.appln_auth.eq("WO").groupby(at.docdb_family_id).any().astype(int),
+    })
+
+
+def team(people: pd.DataFrame, family_of: pd.Series) -> pd.DataFrame:
+    """Notebook 4.1: distinct inventors and applicants; academic = a university or public research applicant."""
+    p = people.assign(docdb_family_id=people.appln_id.map(family_of))
     applicants, inventors = p[p.applt_seq_nr > 0], p[p.invt_seq_nr > 0]
-    out["n_inventors"] = inventors.groupby("f").person_id.nunique()
-    out["n_applicants"] = applicants.groupby("f").person_id.nunique()
-    academic = applicants.psn_sector.fillna("").str.contains("UNIVERSITY|GOV NON-PROFIT")
-    out["academic"] = academic.groupby(applicants.f).any().astype(int)
-
-    # 4.3 backward citations of the search phase (examination and opposition citations come years later)
-    pub_family = raw["pubs"].set_index("pat_publn_id").appln_id.map(family_of).dropna()
-    bw = raw["bw"][raw["bw"].pat_publn_id.isin(pub_family.index) & ~raw["bw"].citn_origin.isin(["EXA", "OPP"])]
-    bw = bw.assign(f=bw.pat_publn_id.map(pub_family))
-    npl_id = bw.cited_npl_publn_id.fillna("0").astype(str)
-    pat, npl = bw[bw.cited_pat_publn_id > 0], bw[npl_id != "0"]
-    out["backward_pat"] = pat.groupby("f").cited_pat_publn_id.nunique()
-    out["backward_npl"] = npl.groupby("f").cited_npl_publn_id.nunique()
-
-    # extra: share of the cited documents that the search report marks X or Y (they question novelty)
-    ref = bw.merge(raw["cat"], on=["pat_publn_id", "citn_replenished", "citn_id"], how="left")
-    ref = ref.assign(doc=np.where(ref.cited_pat_publn_id > 0, ref.cited_pat_publn_id.astype(str), "npl" + npl_id),
-                     xy=ref.citn_categ.isin(["X", "Y"]))
-    out["backward_xy"] = ref.groupby(["f", "doc"]).xy.any().groupby(level="f").mean()
-
-    # 4.4 originality: each cited patent counts once, split over its subclasses (Y tags left out, docs)
-    cc = raw["cited_cpc"][~raw["cited_cpc"].subclass.str.startswith("Y")].drop_duplicates()
-    cc = cc.assign(weight=1 / cc.groupby("cited_pat_publn_id").subclass.transform("size"))
-    links = pat[["f", "cited_pat_publn_id"]].drop_duplicates().merge(cc, on="cited_pat_publn_id")
-    n_cited = links.groupby("f").cited_pat_publn_id.nunique()
-    s = links.groupby(["f", "subclass"]).weight.sum().div(n_cited, level="f")
-    out["originality"] = (1 - (s ** 2).groupby(level="f").sum()).where(n_cited >= 2)
-
-    # 4.5 and 4.7: CPC main groups, without indexing codes (group number >= 2000) and Y tags (docs)
-    c = raw["cpc"][raw["cpc"].appln_id.isin(family_of.index)]
-    c = c.assign(f=c.appln_id.map(family_of), group=c.cpc.str.split("/").str[0], subclass=c.cpc.str[:4],
-                 section=c.cpc.str[0])
-    tech = c[(pd.to_numeric(c.group.str[4:], errors="coerce") < 2000) & (c.section != "Y")]
-    out["n_groups"] = tech.groupby("f").group.nunique()
-    out["n_subclasses"] = tech.groupby("f").subclass.nunique()
-    groups = tech.drop_duplicates(["f", "group"])[["f", "group", "section"]]
-    pairs = groups.merge(groups, on="f")
-    pairs = pairs[pairs.group_x < pairs.group_y]
-    pairs = pairs.assign(year=pairs.f.map(fam.priority_year))
-    first = pairs.groupby(["group_x", "group_y"]).year.transform("min")
-    new = pairs[pairs.year == first]                             # the pair appears in the sector for the first time
-    out["new_pair"] = out.index.isin(new.f).astype(int)
-    out["new_pair_far"] = out.index.isin(new[new.section_x != new.section_y].f).astype(int)
-
-    # extra: hot group = growth of its fastest CPC group, families of years t-3..t-1 vs t-6..t-4, vs the sector
-    years = range(int(fam.priority_year.min()), int(fam.priority_year.max()) + 1)
-    g = groups.assign(year=groups.f.map(fam.priority_year))
-    counts = g.groupby(["year", "group"]).size().unstack(fill_value=0).reindex(years, fill_value=0)
-    total = fam.priority_year.value_counts().reindex(years, fill_value=0)
-    recent, before = counts.rolling(3, min_periods=1).sum().shift(1), counts.rolling(3, min_periods=1).sum().shift(4)
-    sector = (total.rolling(3, min_periods=1).sum().shift(1) + 1) / (total.rolling(3, min_periods=1).sum().shift(4) + 1)
-    growth = ((recent + 1) / (before + 1)).div(sector, axis=0).stack().rename("growth")
-    g = g.merge(growth, left_on=["year", "group"], right_index=True, how="left")
-    out["hot_group"] = g.groupby("f").growth.max()
-
-    counts_cols = [k for k in out if k != "originality"]
-    out[counts_cols] = out[counts_cols].fillna(0)
-    return out
+    academic = applicants[applicants.psn_sector.fillna("").str.contains("UNIVERSITY|GOV NON-PROFIT")]
+    return pd.DataFrame({
+        "n_inventors": inventors.groupby("docdb_family_id").person_id.nunique(),
+        "n_applicants": applicants.groupby("docdb_family_id").person_id.nunique(),
+        "academic": academic.groupby("docdb_family_id").size().gt(0).astype(int),
+    })
 
 
-def build_cache(raw: dict, cfg=CONFIG) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Notebook 50, sections 2 and 4: one row per family with its ingredients and its forward citations, and
-    the (family, firm) links of its company applicants."""
-    m = raw["members"][raw["members"].ipr_type.isin(cfg["keep_ipr"])].copy()         # inventions only, as Step 3
-    for col in ["appln_filing_date", "earliest_publn_date"]:
-        m[col] = pd.to_datetime(m[col], errors="coerce")                             # 9999-12-31 -> missing
-    fam = m.groupby("docdb_family_id").agg(priority_year=("earliest_filing_year", "min"),
-                                           t0_date=("earliest_publn_date", "min")).dropna()   # published only
-    m = m[m.docdb_family_id.isin(fam.index)]
-    at_t0 = m[m.appln_filing_date <= m.docdb_family_id.map(fam.t0_date)]            # filed by the first publication
-    feat = pd.DataFrame({"priority_year": fam.priority_year.astype(int), "published": fam.t0_date.dt.year})
+def backward(bw: pd.DataFrame, family_of: pd.Series) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Notebook 4.3: cited patents and cited non-patent documents, search phase only (no EXA, OPP: they come years
+    later). Also returns the (family, cited patent) links for originality."""
+    b = bw[~bw.citn_origin.astype(str).str.strip().isin(["EXA", "OPP"])]
+    b = b.assign(docdb_family_id=b.appln_id.map(family_of))
+    pat = b[b.cited_pat_publn_id > 0][["docdb_family_id", "cited_pat_publn_id"]].drop_duplicates()
+    npl_id = b.cited_npl_publn_id.astype(str).str.strip()
+    npl = b[~npl_id.isin(["0", "", "nan", "None"])]
+    counts = pd.DataFrame({"backward_pat": pat.groupby("docdb_family_id").cited_pat_publn_id.nunique(),
+                           "backward_npl": npl.groupby("docdb_family_id").cited_npl_publn_id.nunique()})
+    return counts, pat
 
-    # 4.2 the family at publication (and, extra, which of the three main offices it has by then)
-    national = at_t0[at_t0.appln_auth != "WO"]
-    feat["family_size_pub"] = national.groupby("docdb_family_id").appln_auth.nunique()
-    feat["pct_pub"] = at_t0.appln_auth.eq("WO").groupby(at_t0.docdb_family_id).any().astype(int)
-    for office in OFFICES:
-        feat[f"{office.lower()}_pub"] = national.appln_auth.eq(office).groupby(national.docdb_family_id).any()
-    feat = feat.fillna(0).astype({f"{o.lower()}_pub": int for o in OFFICES})
 
-    # the other ingredients twice: from every application (notebook 50), from those filed by the first publication
-    feat = feat.join(ingredients(feat, m, raw)).join(ingredients(feat, at_t0, raw).add_suffix("_pub"))
-    y_tag = raw["cpc"][raw["cpc"].cpc.str.startswith("Y02E")].appln_id.map(m.set_index("appln_id").docdb_family_id)
-    print(f"{len(feat):,} published families with an invention application · with a Y02E tag: "
-          f"{feat.index.isin(y_tag).mean():.0%}")
+def originality(links: pd.DataFrame, cited_cpc: pd.DataFrame) -> pd.Series:
+    """Notebook 4.4: 1 - sum of squared subclass shares of the cited patents; each cited patent counts once,
+    split equally over its subclasses (section Y left out). Missing with fewer than 2 cited patents."""
+    c = split_cpc(cited_cpc)
+    sub = c[c.section != "Y"][["cited_pat_publn_id", "subclass"]].drop_duplicates()
+    sub["weight"] = 1 / sub.groupby("cited_pat_publn_id").subclass.transform("size")
+    m = links.merge(sub, on="cited_pat_publn_id")
+    n_cited = m.groupby("docdb_family_id").cited_pat_publn_id.nunique()
+    shares = m.groupby(["docdb_family_id", "subclass"]).weight.sum().div(n_cited, level="docdb_family_id")
+    return (1 - (shares ** 2).groupby(level=0).sum()).where(n_cited >= 2).rename("originality")
 
-    # 6.3 forward citations: distinct citing families, dated by their first publication, lag 0..H (H = 3 and 5)
-    fc = raw["fcit"][raw["fcit"].citing_family != raw["fcit"].cited_family]
-    lag = fc.citing_year - fc.cited_family.map(feat.priority_year)
-    for h in (3, 5):
-        feat[f"fwd_{h}"] = fc[lag.between(0, h)].groupby("cited_family").citing_family.nunique()
-        feat[f"fwd_{h}"] = feat[f"fwd_{h}"].fillna(0).astype(int)
 
-    # firms: company applicants, harmonised names (Step 3 drops the state firms later, from these links)
+def recombination(tech: pd.DataFrame, priority_year: pd.Series) -> pd.DataFrame:
+    """Notebook 4.5: new_pair = a pair of main groups that appears for the first time in the sector in this
+    family's priority year; new_pair_far = such a pair across two CPC sections."""
+    fg = tech[["docdb_family_id", "group", "section"]].drop_duplicates(["docdb_family_id", "group"])
+    pairs = fg.merge(fg, on="docdb_family_id", suffixes=("_a", "_b"))
+    pairs = pairs[pairs.group_a < pairs.group_b]
+    pairs["year"] = pairs.docdb_family_id.map(priority_year)
+    first = pairs.groupby(["group_a", "group_b"]).year.transform("min")
+    new = pairs[pairs.year == first]
+    far = new[new.section_a != new.section_b]
+    idx = priority_year.index
+    return pd.DataFrame({"new_pair": idx.isin(new.docdb_family_id).astype(int),
+                         "new_pair_far": idx.isin(far.docdb_family_id).astype(int)}, index=idx)
+
+
+def forward_citations(fcit: pd.DataFrame, priority_year: pd.Series, horizons=HORIZONS) -> pd.DataFrame:
+    """Notebook 6.3, steps 1-3: distinct citing families (not itself) published 0..H years after the cited
+    family's priority year. Raw counts; whether the window is complete is decided in add_target."""
+    c = fcit.dropna(subset=["citing_year"])
+    c = c[c.citing_family != c.cited_family]
+    lag = c.citing_year - c.cited_family.map(priority_year)
+    return pd.DataFrame({f"fwd_h{h}": c[lag.between(0, h)].groupby("cited_family").citing_family.nunique()
+                         .reindex(priority_year.index).fillna(0) for h in horizons})
+
+
+def build_cache(raw: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """One row per published family (ingredients, office flags, forward citations) and its (family, firm) links."""
+    apps = raw["apps"]
+    family_of = apps.set_index("appln_id").docdb_family_id
+    fam = first_publication(apps)
+    unpublished = fam.t0_date.isna()
+    print(f"{len(fam):,} families with an invention application; {unpublished.sum():,} not yet published, left out")
+    fam = fam[~unpublished]
+    apps = apps[apps.docdb_family_id.isin(fam.index)]
+
+    cpc = raw["cpc"].assign(docdb_family_id=raw["cpc"].appln_id.map(family_of))
+    cpc = cpc[cpc.docdb_family_id.isin(fam.index)]
+    tech = technologies(cpc)
+    counts, links = backward(raw["bw"], family_of)
+    print("Backward citations by origin:", raw["bw"].citn_origin.astype(str).str.strip().value_counts().to_dict())
+
+    feat = fam[["priority_year", "published"]].join([
+        team(raw["people"], family_of), family_at_publication(apps, fam.t0_date), counts,
+        originality(links, raw["cited_cpc"]), recombination(tech, fam.priority_year),
+        tech.groupby("docdb_family_id").agg(n_groups=("group", "nunique"), n_subclasses=("subclass", "nunique")),
+    ])
+    filled = [c for c in FEATURES if c != "originality"]
+    feat[filled] = feat[filled].fillna(0)
+    feat["cn_only"] = apps.groupby("docdb_family_id").appln_auth.agg(lambda s: set(s) == {"CN"}).astype(int)
+    feat["y02e"] = feat.index.isin(cpc[cpc.cpc.str.replace(" ", "").str.startswith("Y02E")].docdb_family_id)
+    feat = feat.join(forward_citations(raw["fcit"], feat.priority_year))
+    print(f"Families tagged Y02E (left out of groups and pairs): {feat.y02e.mean():.0%}")
+
     p = raw["people"]
-    p = p[(p.applt_seq_nr > 0) & (p.psn_sector == cfg["sector"]) & p.appln_id.isin(m.appln_id)]
-    fam_firm = pd.DataFrame({"docdb_family_id": p.appln_id.map(m.set_index("appln_id").docdb_family_id).to_numpy(),
-                             "firm": p.psn_name.str.strip().map(firm_of).to_numpy()}).drop_duplicates()
+    own = p[(p.applt_seq_nr > 0) & (p.psn_sector.fillna("").str.strip() == "COMPANY")]   # Step 3: companies only
+    own = own.assign(docdb_family_id=own.appln_id.map(family_of), firm=own.psn_name.str.strip().map(firm_of))
+    fam_firm = own[own.docdb_family_id.isin(feat.index)][["docdb_family_id", "firm"]].drop_duplicates()
     return feat, fam_firm
-
-
-def experience(feat: pd.DataFrame, fam_firm: pd.DataFrame) -> pd.Series:
-    """Extra: the sector families its most experienced company applicant filed in EARLIER priority years."""
-    ff = fam_firm.assign(year=fam_firm.docdb_family_id.map(feat.priority_year)).dropna()
-    per_year = ff.groupby(["firm", "year"]).size()
-    earlier = (per_year.groupby(level="firm").cumsum() - per_year).rename("prior")
-    ff = ff.merge(earlier, left_on=["firm", "year"], right_index=True)
-    return ff.groupby("docdb_family_id").prior.max().reindex(feat.index).fillna(0)
-
-
-def text_novelty(feat: pd.DataFrame, abstracts: pd.Series, k: int = 5, chunk: int = 500) -> pd.Series:
-    """Extra (lecture: novelty from the text; the backward half of Kelly et al., 2021): 1 - mean TF-IDF cosine
-    similarity of the abstract to its k closest abstracts of EARLIER priority years in the sector."""
-    from sklearn.feature_extraction.text import TfidfVectorizer
-    text = abstracts.reindex(feat.index).fillna("")
-    X = TfidfVectorizer(stop_words="english", min_df=2, sublinear_tf=True, dtype=np.float32).fit_transform(text)
-    years, has_text = feat.priority_year.to_numpy(), (text.str.len() > 0).to_numpy()
-    out = np.full(len(text), np.nan)
-    for i in range(0, len(text), chunk):
-        sim = (X[i:i + chunk] @ X.T).toarray()
-        sim[(years[None, :] >= years[i:i + chunk, None]) | ~has_text[None, :]] = -1    # only earlier abstracts
-        top = np.partition(sim, -k, axis=1)[:, -k:] if sim.shape[1] >= k else np.full((len(sim), k), -1.0)
-        out[i:i + chunk] = np.where((top >= 0).all(axis=1) & has_text[i:i + chunk], 1 - top.mean(axis=1), np.nan)
-    return pd.Series(out, index=feat.index)
 
 
 def load_or_build(cfg=CONFIG, build: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """The family table and the family-firm links: from the cache, else from PATSTAT (TIP)."""
-    links_csv = cfg["cache"].with_name("step4_family_firms.csv")
-    if build or not cfg["cache"].exists():
-        ids = step3.load_family_ids(cfg["input_csv"])
-        feat, fam_firm = build_cache(fetch_from_patstat(ids, cfg["env"], cfg["chunk"]), cfg)
-        cfg["cache"].parent.mkdir(parents=True, exist_ok=True)
-        feat.to_csv(cfg["cache"])
-        fam_firm.to_csv(links_csv, index=False)
-        print(f"Cache written: {cfg['cache'].name}, {links_csv.name}")
-    feat = pd.read_csv(cfg["cache"], index_col="docdb_family_id")
-    fam_firm = pd.read_csv(links_csv)
-    v6 = pd.read_csv(cfg["input_csv"], usecols=["docdb_family_id", "appln_abstract"]).set_index("docdb_family_id")
-    feat["applicant_prior"] = experience(feat, fam_firm)
-    feat["text_novelty"] = text_novelty(feat, v6.appln_abstract)
-    return feat, fam_firm
+    """The cache files; built from PATSTAT (TIP only) if missing or if build."""
+    fam_path, firm_path = Path(cfg["cache"]), Path(cfg["cache"]).with_name("step4_family_firms.csv")
+    if build or not (fam_path.exists() and firm_path.exists()):
+        try:
+            raw = fetch_from_patstat(step3.load_family_ids(cfg["input_csv"]), cfg["env"], cfg["chunk"],
+                                     cfg["keep_ipr"])
+        except ImportError as e:
+            raise SystemExit(f"No cache at {fam_path} and no PATSTAT here ({e}): run this script on TIP once, then "
+                             "copy step4_families.csv and step4_family_firms.csv to outputs/tables/.")
+        feat, fam_firm = build_cache(raw)
+        fam_path.parent.mkdir(parents=True, exist_ok=True)
+        feat.drop(columns="t0_date", errors="ignore").to_csv(fam_path)
+        fam_firm.to_csv(firm_path, index=False)
+        print(f"Cache written: {fam_path}, {firm_path}")
+    return pd.read_csv(fam_path, index_col="docdb_family_id"), pd.read_csv(firm_path)
 
 
 # --------------------------------------------------------------------------- 3. target and groups (6.1-6.3)
+def role(year: int, cfg=CONFIG) -> str:
+    for name in ["train", "test", "newest"]:
+        a, b = cfg[f"{name}_years"]
+        if a <= year <= b:
+            return name
+    return "history"
+
+
 def add_target(feat: pd.DataFrame, cfg=CONFIG) -> pd.DataFrame:
-    """Role of each family by priority year; y = strictly above the top-share threshold of its year, and > 0."""
+    """Notebook 6.3, steps 4-5: y = 1 if strictly above the (1 - top_share) quantile of its priority year and
+    cited at least once; only where priority year + H <= last citation year (else missing)."""
+    h = cfg["horizon"]
+    if f"fwd_h{h}" not in feat:
+        raise SystemExit(f"horizon {h} is not in the cache (it has {HORIZONS}): rebuild with --build")
     feat = feat.copy()
-    (tr0, tr1), (te0, te1), (n0, n1) = cfg["train_years"], cfg["test_years"], cfg["newest_years"]
-    feat["role"] = "history"
-    for role, (a, b) in [("train", (tr0, tr1)), ("test", (te0, te1)), ("recent", (te1 + 1, n0 - 1)),
-                         ("newest", (n0, n1)), ("unpublished", (n1 + 1, 9999))]:
-        feat.loc[feat.priority_year.between(a, b), "role"] = role
-    feat["complete"] = feat.priority_year + cfg["horizon"] <= cfg["last_citation_year"]
-    feat["fwd_t1"] = feat[f"fwd_{cfg['horizon']}"].where(feat.complete)
-    threshold = feat.groupby("priority_year").fwd_t1.transform(lambda s: s.quantile(1 - cfg["top_share"]))
-    feat["y"] = ((feat.fwd_t1 > threshold) & (feat.fwd_t1 > 0)).astype(float).where(feat.complete)
+    feat["role"] = feat.priority_year.map(lambda y: role(y, cfg))
+    feat["complete"] = feat.priority_year + h <= cfg["last_citation_year"]
+    feat["fwd"] = feat[f"fwd_h{h}"].where(feat.complete)
+    feat["threshold"] = feat.groupby("priority_year").fwd.transform(lambda s: s.quantile(1 - cfg["top_share"]))
+    feat["y"] = ((feat.fwd > feat.threshold) & (feat.fwd > 0)).astype(float).where(feat.complete)
     return feat
 
 
 def print_checks(feat: pd.DataFrame, cfg=CONFIG) -> None:
-    """The data behind the choices of docs/04_future_score.md."""
-    order = ["history", "train", "test", "recent", "newest", "unpublished"]
-    t = feat.groupby("role").agg(first=("priority_year", "min"), last=("priority_year", "max"),
-                                 families=("y", "size"), labelled=("complete", "mean"), base_rate=("y", "mean"),
-                                 zero_H3=("fwd_3", lambda s: (s == 0).mean()), zero_H5=("fwd_5", lambda s: (s == 0).mean()))
-    print("\nGroups (notebook 50, 6.2-6.3; zero_H = share with no citation within H years):")
-    print(t.reindex([r for r in order if r in t.index]).round(2).to_string())
-    burn = feat[feat.priority_year.between(cfg["train_years"][0], cfg["test_years"][1])]
-    print("\nShare with a new CPC pair by priority year (burn-in check, 4.5):")
-    print(burn.groupby("priority_year").new_pair.mean().round(2).to_string())
-    cols = FEATURES + [c + "_pub" for c in FEATURES if c not in AT_PUBLICATION] + sum(EXTRAS.values(), [])
-    print("\nMean of each ingredient by group (6.4: are the newest families like the old ones?):")
-    print(feat[cols].groupby(feat.role).mean().reindex(["train", "test", "recent", "newest"]).T.round(2).to_string())
+    """The numbers behind the choices of the docs: groups, burn-in, target per year, drift, offices."""
+    by_year = feat.groupby("priority_year").agg(
+        role=("role", "first"), families=("y", "size"), new_pair_pct=("new_pair", "mean"),
+        zero_citations_pct=("fwd", lambda s: (s == 0).mean() if s.notna().any() else np.nan),
+        threshold=("threshold", "first"), highly_cited_pct=("y", "mean"))
+    for c in ["new_pair_pct", "zero_citations_pct", "highly_cited_pct"]:
+        by_year[c] = (100 * by_year[c]).round(0)
+    print(f"\nPer priority year (target: citations within {cfg['horizon']} years, top {cfg['top_share']:.0%}):")
+    print(by_year.to_string())
+    groups = feat.groupby("role").agg(first=("priority_year", "min"), last=("priority_year", "max"),
+                                      families=("y", "size"), labelled=("complete", "mean"), base_rate=("y", "mean"))
+    print("\nGroups (notebook 6.2):")
+    print(groups.reindex(["history", "train", "test", "newest"]).round(3).to_string())
+    X = feat[FEATURES].fillna(0)
+    print("\nMean ingredient per group (notebook 6.4: do the newest families look like the past?):")
+    print(X.groupby(feat.role).mean().reindex(["train", "test", "newest"]).T.round(2).to_string())
+    lab = feat[feat.role.isin(["train", "test"]) & feat.y.notna()]
+    print("Base rate, families filed only in CN vs the others:",
+          lab.groupby(lab.cn_only.map({1: "CN only", 0: "other"})).y.mean().round(3).to_dict(),
+          f"· CN only: {feat.cn_only.mean():.0%} of all families · tagged Y02E: {feat.y02e.mean():.0%}")
 
 
-# --------------------------------------------------------------------------- 4. models and metrics (6.5-6.6)
+# --------------------------------------------------------------------------- 4. models and metrics (6.5-6.7)
 def classifiers(y_train: pd.Series) -> dict:
-    """The four models of notebook 50, 6.5, with its settings."""
-    pos_weight = (y_train == 0).sum() / max((y_train == 1).sum(), 1)
+    """The four classifiers of notebook 50, 6.5, with its settings."""
     try:
         from xgboost import XGBClassifier
+        pos_weight = (y_train == 0).sum() / max((y_train == 1).sum(), 1)
         boosted = XGBClassifier(n_estimators=300, max_depth=3, learning_rate=0.05, subsample=0.8,
                                 scale_pos_weight=pos_weight, eval_metric="logloss", random_state=0)
     except ImportError:
+        print("xgboost not installed: boosted trees = HistGradientBoostingClassifier (notebook 50 fallback)")
         boosted = HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=300,
                                                  class_weight="balanced", random_state=0)
     return {
-        "Logistic regression": make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, class_weight="balanced")),
-        "SVM": CalibratedClassifierCV(make_pipeline(StandardScaler(), SVC(kernel="rbf", class_weight="balanced")), cv=3),
+        "Logistic regression": make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000,
+                                                                                  class_weight="balanced")),
+        "SVM": CalibratedClassifierCV(make_pipeline(StandardScaler(), SVC(kernel="rbf", class_weight="balanced")),
+                                      cv=3),
         "Random forest": RandomForestClassifier(n_estimators=500, min_samples_leaf=5, class_weight="balanced",
                                                 random_state=0),
         "Boosted trees": boosted,
     }
 
 
-def variants() -> dict:
-    """Ingredient sets: the tutorial's, the tutorial's read at publication, the tutorial's + each extra, + all."""
-    v = {"tutorial": FEATURES,
-         "at publication": [c if c in AT_PUBLICATION else c + "_pub" for c in FEATURES]}
-    v.update({f"+ {name}": FEATURES + cols for name, cols in EXTRAS.items()})
-    v["+ all extras"] = FEATURES + sum(EXTRAS.values(), [])
-    return v
+def at_k(y, score, k: int) -> tuple[float, float]:
+    """Precision@K and recall@K of the K highest scores."""
+    y = np.asarray(y)
+    top = y[np.argsort(-np.asarray(score), kind="stable")[:k]]
+    return top.mean(), top.sum() / max(y.sum(), 1)
 
 
-def fit_predict(train: pd.DataFrame, test: pd.DataFrame, cols: list[str]) -> tuple[dict, dict]:
-    """Train the four classifiers; probability of being highly cited for each test family."""
-    X_train, y_train = train[cols].fillna(0), train.y.astype(int)      # originality undefined -> 0 (6.4)
+def evaluate(y, rankings: dict) -> pd.DataFrame:
+    """Notebook 6.6: average precision (main), ROC AUC, lift, precision@K and recall@K, K = 10 % of the families
+    (at least 10); random ranking as the floor."""
+    y = np.asarray(y)
+    base, k = y.mean(), max(10, int(0.10 * len(y)))
+    rows = {}
+    for name, s in rankings.items():
+        p, r = at_k(y, s, k)
+        rows[name] = {"average_precision": average_precision_score(y, s), "roc_auc": roc_auc_score(y, s),
+                      "precision_at_k": p, "recall_at_k": r}
+    rows["Random ranking"] = {"average_precision": base, "roc_auc": 0.5, "precision_at_k": base,
+                              "recall_at_k": k / len(y)}
+    t = pd.DataFrame(rows).T
+    t["lift"] = t.average_precision / base
+    t["k"] = k
+    return t.sort_values("average_precision", ascending=False)
+
+
+def importance(logit, X: pd.DataFrame) -> pd.DataFrame:
+    """Notebook 6.7 for the logistic regression: the SHAP value of a feature is coef x (standardised value -
+    training mean, which is 0), exactly what shap.LinearExplainer gives with an Independent masker."""
+    scaler, clf = logit[0], logit[-1]
+    z = scaler.transform(X)
+    return pd.DataFrame({"mean_abs_shap": np.abs(z * clf.coef_[0]).mean(axis=0),
+                         "coef_per_sd": clf.coef_[0]}, index=X.columns).sort_values("mean_abs_shap", ascending=False)
+
+
+def models_stage(feat: pd.DataFrame) -> dict:
+    """Train on the train years, compare on the test years, explain, retrain the best and score the newest."""
+    X = feat[FEATURES].fillna(0)             # originality undefined (< 2 cited patents) -> 0 (notebook 6.4)
+    lab = feat[feat.y.notna()]
+    train, test = lab[lab.role == "train"], lab[lab.role == "test"]
+    X_train, y_train, X_test, y_test = X.loc[train.index], train.y.astype(int), X.loc[test.index], test.y.astype(int)
+    print(f"\ntrain: {len(train):,} families, {y_train.sum():,} highly cited · "
+          f"test: {len(test):,} families, {y_test.sum():,} highly cited (base rate {y_test.mean():.1%})")
+
     models = classifiers(y_train)
-    proba = {name: model.fit(X_train, y_train).predict_proba(test[cols].fillna(0))[:, 1] for name, model in models.items()}
-    return proba, models
+    proba = {name: m.fit(X_train, y_train).predict_proba(X_test)[:, 1] for name, m in models.items()}
+    noise = np.random.default_rng(0).uniform(0, 1e-6, len(test))       # breaks ties at random for the baselines
+    rankings = {**proba, **{name: X_test[col].values + noise for name, col in BASELINES.items()}}
+    table = evaluate(y_test, rankings)
+    cut = proba["Logistic regression"] >= 0.5
+    print(f"Accuracy (why not to use it): always 'no' {(y_test == 0).mean():.0%} and finds 0 highly cited · "
+          f"logistic regression cut at 0.5 {(cut == y_test).mean():.0%} and finds {(cut & (y_test == 1)).sum()}")
+    print("\nTest years (notebook 6.6), K = %d:" % table.k.iat[0])
+    print(table.drop(columns="k").round(3).to_string())
 
+    best = table.loc[list(models), "average_precision"].idxmax()
+    best_baseline = table.loc[list(BASELINES), "average_precision"].max()
+    print(f"Best model: {best} (AP {table.at[best, 'average_precision']:.3f}, best baseline {best_baseline:.3f})")
+    if table.at[best, "average_precision"] <= best_baseline:
+        print("WARNING: the best model does not beat a baseline. Notebook 6.6: use the baseline (docs).")
+    imp = importance(models["Logistic regression"], X_test)
+    print("\nLogistic regression, mean |SHAP| on the test years (notebook 6.7):")
+    print(imp.round(3).to_string())
 
-def baselines(test: pd.DataFrame) -> dict:
-    """6.6: no model, sort by one ingredient (random noise only breaks the ties)."""
-    noise = np.random.default_rng(0).uniform(0, 1e-6, len(test))
-    return {name: test[col].fillna(0).to_numpy() + noise for name, col in BASELINES.items()}
-
-
-def metrics(y, score) -> dict:
-    """Average precision and its lift over a random pick, ROC AUC, and the short list of the top 10% (6.6)."""
-    y, score = np.asarray(y, int), np.asarray(score, float)
-    k = max(10, int(0.10 * len(y)))
-    top = y[np.argsort(-score, kind="stable")[:k]]
-    ap = average_precision_score(y, score)
-    return {"families": len(y), "base_rate": y.mean(), "average_precision": ap, "lift": ap / y.mean(),
-            "roc_auc": roc_auc_score(y, score), "precision_at_k": top.mean(), "recall_at_k": top.sum() / max(y.sum(), 1)}
-
-
-def experiments(feat: pd.DataFrame, cfg=CONFIG) -> tuple[pd.DataFrame, str]:
-    """Each ingredient set on the validation years, trained on the training years before them. The variant whose
-    best model has the highest average precision is kept; the test years are never looked at here."""
-    v0, v1 = cfg["validation_years"]
-    labelled = feat[feat.complete & feat.role.eq("train")]
-    fit, val = labelled[labelled.priority_year < v0], labelled[labelled.priority_year.between(v0, v1)]
-    rows = []
-    for variant, cols in variants().items():
-        proba, _ = fit_predict(fit, val, cols)
-        rows += [{"stage": "validation", "variant": variant, "model": n, **metrics(val.y, p)} for n, p in proba.items()]
-    rows += [{"stage": "validation", "variant": "-", "model": n, **metrics(val.y, s)} for n, s in baselines(val).items()]
-    table = pd.DataFrame(rows)
-    best = table[table.variant != "-"].groupby("variant", sort=False).average_precision.max()
-    chosen = best.idxmax() if best.max() > best["tutorial"] else "tutorial"
-    print(f"\nExperiments: trained on {fit.priority_year.min()}-{v0 - 1} ({len(fit):,} families), validated on "
-          f"{v0}-{v1} ({len(val):,} families, base rate {val.y.mean():.2f}). Best average precision per variant:")
-    print(best.round(3).to_string())
-    print(f"Kept: {chosen}")
-    return table, chosen
-
-
-def bootstrap_gain(y, a, b, n: int, seed: int = 0) -> tuple[float, float]:
-    """95% interval of AP(a) - AP(b) over resampled test families (the same resample for both)."""
-    y, a, b = np.asarray(y, int), np.asarray(a), np.asarray(b)
-    rng, gains = np.random.default_rng(seed), []
-    for _ in range(n):
-        i = rng.integers(0, len(y), len(y))
-        if 0 < y[i].sum() < len(i):
-            gains.append(average_precision_score(y[i], a[i]) - average_precision_score(y[i], b[i]))
-    return tuple(np.percentile(gains, [2.5, 97.5]))
-
-
-def test_stage(feat: pd.DataFrame, chosen: str, cfg=CONFIG) -> dict:
-    """6.5-6.6 on the test years, once: the tutorial's ingredients and the kept variant, four models each, against
-    the baselines and a random pick. The best model of the kept variant is the one used afterwards (6.6)."""
-    labelled = feat[feat.complete]
-    train, test = labelled[labelled.role == "train"], labelled[labelled.role == "test"]
-    rows, curves = [], {}
-    for variant in dict.fromkeys(["tutorial", chosen]):
-        proba, models = fit_predict(train, test, variants()[variant])
-        rows += [{"stage": "test", "variant": variant, "model": n, **metrics(test.y, p)} for n, p in proba.items()]
-        if variant == chosen:
-            kept_proba, kept_models = proba, models
-    base = baselines(test)
-    rows += [{"stage": "test", "variant": "-", "model": n, **metrics(test.y, s)} for n, s in base.items()]
-    rows.append({"stage": "test", "variant": "-", "model": "Random ranking", "families": len(test),
-                 "base_rate": test.y.mean(), "average_precision": test.y.mean(), "lift": 1.0, "roc_auc": 0.5,
-                 "precision_at_k": test.y.mean(), "recall_at_k": max(10, int(0.1 * len(test))) / len(test)})
-    table = pd.DataFrame(rows)
-    kept = table[(table.variant == chosen)].set_index("model").average_precision
-    best = kept.idxmax()
-    best_base = table[table.model.str.startswith("Baseline")].set_index("model").average_precision.idxmax()
-    low, high = bootstrap_gain(test.y, kept_proba[best], base[best_base], cfg["bootstrap"])
-    print(f"\nTest {cfg['test_years'][0]}-{cfg['test_years'][1]}: {len(test):,} families, base rate {test.y.mean():.2f}, "
-          f"trained on {len(train):,}")
-    print(table[["variant", "model", "average_precision", "lift", "roc_auc", "precision_at_k", "recall_at_k"]]
-          .sort_values("average_precision", ascending=False).round(3).to_string(index=False))
-    print(f"Best model ({chosen}): {best}. Average precision minus the best baseline ({best_base}): "
-          f"{kept[best] - table.set_index('model').average_precision[best_base]:+.3f}, 95% interval "
-          f"[{low:+.3f}, {high:+.3f}]")
-    curves = {**{f"{n} ({chosen})": p for n, p in kept_proba.items()}, **base}
-    return dict(table=table, best=best, model=kept_models[best], test=test, p_test=kept_proba[best], curves=curves)
-
-
-def importance(model, X: pd.DataFrame) -> pd.Series:
-    """6.7 for the logistic regression: mean |SHAP value| = mean |coefficient x standardised value| (what
-    shap.LinearExplainer gives with an independent masker), in log-odds."""
-    scaler, clf = model[0], model[-1]
-    return pd.Series(np.abs(clf.coef_[0] * scaler.transform(X)).mean(axis=0), index=X.columns).sort_values(ascending=False)
+    final = clone(models[best]).fit(X.loc[lab.index[lab.role.isin(["train", "test"])]],
+                                    lab.y[lab.role.isin(["train", "test"])].astype(int))
+    new = feat.index[feat.role == "newest"]
+    p_future = pd.Series(final.predict_proba(X.loc[new])[:, 1], index=new, name="p_future")
+    return dict(table=table, best=best, importance=imp, y_test=y_test, rankings=rankings, p_future=p_future)
 
 
 # --------------------------------------------------------------------------- 5. from families to firms (5, 7)
 def aggregate(p: pd.Series, links: pd.DataFrame) -> pd.DataFrame:
-    """Section 7: the predictions of each firm's families, five ways. Top decile = of all these families."""
-    scored = p.rename("p").rename_axis("docdb_family_id").reset_index().merge(links, on="docdb_family_id")
-    g = scored.groupby("firm").p
-    return pd.DataFrame({"families": g.size(), "mean": g.mean(), "sum": g.sum(),
-                         "top_decile": g.apply(lambda s: (s >= p.quantile(0.90)).mean()),
-                         "max": g.max(), "top3": g.apply(lambda s: s.nlargest(3).mean())})
-
-
-def firm_check(test: pd.DataFrame, p_test, links: pd.DataFrame, cfg=CONFIG) -> pd.DataFrame:
-    """Does each aggregation of the predicted test families rank firms like their actual highly cited families?
-    Lecture baseline: the patent count. Firms with at least min_newest_families test families."""
-    agg = aggregate(pd.Series(p_test, index=test.index), links)
-    real = test.y.rename("y").rename_axis("docdb_family_id").reset_index().merge(links).groupby("firm").y
-    agg = agg.assign(real_share=real.mean(), real_count=real.sum())
-    agg = agg[agg.families >= cfg["min_newest_families"]]
-    out = pd.DataFrame({k: [agg[c].corr(agg[k], method="spearman") for c in ["families"] + AGGS]
-                        for k in ["real_share", "real_count"]}, index=["patent count (baseline)"] + AGGS)
-    print(f"\nFirm check on the test years ({len(agg)} firms with {cfg['min_newest_families']}+ test families), "
-          f"Spearman with the firm's actual highly cited families:")
-    print(out.round(2).to_string())
-    return out
+    """Notebook 7: per firm, over its newest families. The top decile is cut over all the newest families."""
+    cut = p.quantile(0.90)
+    scored = links[links.docdb_family_id.isin(p.index)].drop_duplicates()
+    g = scored.assign(p=scored.docdb_family_id.map(p)).groupby("firm").p
+    return pd.DataFrame({"newest_families": g.size(), "mean": g.mean(), "sum": g.sum(),
+                         "top_decile": g.apply(lambda s: (s >= cut).mean()), "max": g.max(),
+                         "top3": g.apply(lambda s: s.nlargest(3).mean())})
 
 
 def combine_mean(table: pd.DataFrame, weights: dict) -> pd.Series:
-    """Notebook 40 solution A, as in notebook 50 5.2: ratio to the average firm, weighted, 100 = average firm."""
+    """Notebook 50, 5.2: each dimension / its mean over the firms, weighted; 100 = average firm, missing = 0."""
     w = pd.Series(weights, dtype=float)
     w = w / w.sum()
     t = table[w.index]
@@ -495,150 +446,143 @@ def combine_mean(table: pd.DataFrame, weights: dict) -> pd.Series:
 
 
 def rule_based(feat: pd.DataFrame, links: pd.DataFrame, firms: list[str], cfg=CONFIG) -> pd.DataFrame:
-    """Section 5.2: five dimensions on each firm's newest families; growth vs the 4 years before, vs the sector."""
-    n0, n1 = cfg["newest_years"]
-    feat = feat.rename_axis("docdb_family_id")
-    new = feat[feat.priority_year.between(n0, n1)].reset_index().merge(links, on="docdb_family_id")
-    before = feat[feat.priority_year.between(n0 - 4, n0 - 1)].reset_index().merge(links, on="docdb_family_id")
-    by = new.groupby("firm")
-    rules = pd.DataFrame({"newest families": by.docdb_family_id.nunique(), "novelty": by.new_pair.mean(),
-                          "far_novelty": by.new_pair_far.mean(), "originality": by.originality.mean(),
-                          "science": by.backward_npl.apply(lambda s: (s > 0).mean())}).reindex(firms)
-    sector_growth = feat.priority_year.between(n0, n1).sum() / feat.priority_year.between(n0 - 4, n0 - 1).sum()
-    rules["growth"] = rules["newest families"] / before.groupby("firm").docdb_family_id.nunique().reindex(firms) / sector_growth
-    rules["rule_score"] = combine_mean(rules, cfg["rule_weights"])
+    """Notebook 5.2: the dimensions on each firm's newest families; growth = newest families / families of the
+    4 years before, relative to the sector."""
+    first = cfg["newest_years"][0]
+    newest = feat.index[feat.role == "newest"]
+    before = feat.index[feat.priority_year.between(first - 4, first - 1)]
+    on = links.merge(feat.loc[newest], left_on="docdb_family_id", right_index=True).groupby("firm")
+    rules = pd.DataFrame({"newest_families": on.size(), "novelty": on.new_pair.mean(),
+                          "far_novelty": on.new_pair_far.mean(), "originality": on.originality.mean(),
+                          "science": on.backward_npl.apply(lambda s: (s > 0).mean())})
+    n_before = links[links.docdb_family_id.isin(before)].groupby("firm").docdb_family_id.nunique()
+    rules["growth"] = rules.newest_families / n_before.reindex(rules.index) / (len(newest) / len(before))
+    rules = rules.reindex(firms)
+    rules["rule_based"] = combine_mean(rules, cfg["rule_weights"])
     return rules
 
 
-def quadrant(present: pd.Series, future: pd.Series, large: set) -> pd.DataFrame:
-    """Section 8: cut at the medians. Visionary + not a large group = acquisition target; Challenger, or a large
-    Visionary = partner (the client cannot buy a large group)."""
-    xm, ym = future.median(), present.median()
+def quadrant(present: pd.Series, future: pd.Series) -> pd.DataFrame:
+    """Notebook 8: cut at the medians of the firms (the figure and the partner/target rule are Step 5)."""
     q = pd.DataFrame({"present": present, "future": future})
-    q["quadrant"] = np.select([(q.future > xm) & (q.present > ym), q.present > ym, q.future > xm],
-                              ["Leader", "Challenger", "Visionary"], "Niche player")
-    q["advice"] = np.select([(q.quadrant == "Visionary") & ~q.index.isin(large),
-                             (q.quadrant == "Challenger") | (q.quadrant == "Visionary")], ["acquisition target?", "partner?"], "")
+    right, top = q.future > q.future.median(), q.present > q.present.median()
+    q["quadrant"] = np.select([right & top, top, right], ["Leader", "Challenger", "Visionary"], "Niche player")
     return q
 
 
+def firms_stage(feat: pd.DataFrame, fam_firm: pd.DataFrame, p_future: pd.Series, cfg=CONFIG):
+    """The quadrant's firms (Step 3) and every investable firm with enough newest families."""
+    path = Path(cfg["present_csv"])
+    if not path.exists():
+        raise SystemExit(f"{path} is missing: run src/03_present_score.py first (the firms of the quadrant).")
+    present = pd.read_csv(path, index_col=0).score
+    firms = list(present.index)
+    excluded = step3.state_firms(fam_firm.firm.unique(), cfg)
+    links = fam_firm[~fam_firm.firm.isin(excluded)]
+    print(f"\nState firms left out (Step 3 rule): {len(excluded)}")
+
+    agg = aggregate(p_future, links)
+    q_agg = agg.reindex(firms).fillna(0)                   # no newest family: no sign of where it goes -> 0
+    scale = q_agg[cfg["aggregation"]].mean()
+    axis = cfg["future"].replace("-", "_")                 # the x-axis: prediction_based or rule_based
+    out = q_agg.assign(prediction_based=100 * q_agg[cfg["aggregation"]] / scale)
+    out = out.join(rule_based(feat, links, firms, cfg).drop(columns="newest_families"))
+    q = quadrant(present, out[axis])
+    out = out.join(q)
+    out.index.name = "firm"
+
+    ranks = out[["newest_families"] + AGGS].rank(ascending=False, method="min").astype(int)
+    print(f"\nLeaderboard of the quadrant's firms (1 = best; patent count = the baseline):")
+    print(ranks.rename(columns={"newest_families": "patent count"}).to_string())
+    print(f"\nFuture score ({cfg['future']}, {cfg['aggregation']}, 100 = average firm of the quadrant):")
+    print(out[["newest_families", cfg["aggregation"], "prediction_based", "rule_based", "present", "quadrant"]]
+          .round(2).sort_values(axis, ascending=False).to_string())
+    print("Rank correlation present vs future (Spearman):", round(q.present.rank().corr(q.future.rank()), 2))
+
+    all_firms = agg[agg.newest_families >= cfg["min_newest_families"]].copy()
+    all_firms["score"] = 100 * all_firms[cfg["aggregation"]] / scale
+    all_firms["in_quadrant"] = all_firms.index.isin(firms)
+    all_firms = all_firms.sort_values("score", ascending=False)
+    all_firms.index.name = "firm"
+    print(f"\nInvestable firms not on the quadrant, {cfg['min_newest_families']}+ newest families, best 15 "
+          "(candidate Visionaries: check each by hand):")
+    print(all_firms[~all_firms.in_quadrant].head(15).round(2).to_string())
+    return out, all_firms
+
+
 # --------------------------------------------------------------------------- 6. figures
-def plot_curves(y, curves: dict, path: Path) -> None:
+def plot_curves(y, rankings: dict, models: list[str], path: Path) -> None:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    colours = [NAVY, ORANGE, BLUE, "#7A9A3A", "#A23B72", MID]
     fig, ax = plt.subplots(figsize=(8.5, 5))
-    for name, score in curves.items():
-        p, r, _ = precision_recall_curve(y, score)
-        ax.plot(r, p, lw=1.3 if name.startswith("Baseline") else 2, ls="--" if name.startswith("Baseline") else "-",
-                label=f"{name} (AP {average_precision_score(y, score):.2f})")
-    ax.axhline(np.mean(y), color="grey", ls=":", lw=1, label=f"random = base rate ({np.mean(y):.0%})")
+    for k, (name, s) in enumerate(rankings.items()):
+        p, r, _ = precision_recall_curve(y, s)
+        ax.plot(r, p, color=colours[k % len(colours)], lw=2 if name in models else 1.3,
+                ls="-" if name in models else "--", label=f"{name} (AP {average_precision_score(y, s):.2f})")
+    ax.axhline(np.mean(y), color=GREY, ls=":", lw=1, label=f"random = base rate ({np.mean(y):.0%})")
     ax.set(xlabel="recall: share of the highly cited families found",
-           ylabel="precision: share of the flagged families that are highly cited", ylim=(0, 1.02),
-           title="Precision-recall on the test families")
-    ax.legend(frameon=False, fontsize=8)
+           ylabel="precision: share of the flagged families that are highly cited", ylim=(0, 1.02))
+    ax.set_title("Precision-recall on the test years", loc="left", weight="bold")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.legend(frameon=False, fontsize=8.5)
     fig.tight_layout()
-    path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150)
     plt.close(fig)
 
 
-def plot_quadrant(q: pd.DataFrame, path: Path, title: str) -> None:
+def plot_importance(imp: pd.DataFrame, path: Path) -> None:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    colour = {"acquisition target?": "#EF7B00", "partner?": "#4F7CA3", "": "#002B49"}
-    fig, ax = plt.subplots(figsize=(9, 6.6))
-    ax.axvline(q.future.median(), color="grey", lw=0.8)
-    ax.axhline(q.present.median(), color="grey", lw=0.8)
-    for firm, r in q.iterrows():
-        ax.scatter(r.future, r.present, s=70, color=colour[r.advice], zorder=3)
-        ax.annotate(firm.title()[:24] + (f"\n{r.advice}" if r.advice else ""), (r.future, r.present),
-                    xytext=(7, 4), textcoords="offset points", fontsize=8.5, color=colour[r.advice])
-    for text, x, y, ha, va in [("Challengers", 0.01, 0.99, "left", "top"), ("Leaders", 0.99, 0.99, "right", "top"),
-                               ("Niche players", 0.01, 0.01, "left", "bottom"),
-                               ("Visionaries", 0.99, 0.01, "right", "bottom")]:
-        ax.text(x, y, text, transform=ax.transAxes, ha=ha, va=va, fontsize=11, color="#8A9AAB", weight="bold")
-    ax.set(xlabel="Completeness of vision · future score (100 = average firm)",
-           ylabel="Ability to execute · present score (Step 3)", title=title)
+    s = imp.mean_abs_shap[::-1]
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    ax.barh(s.index, s.values, color=[ORANGE if c > 0 else BLUE for c in imp.coef_per_sd[::-1]])
+    ax.set_xlabel("mean |SHAP value| (log-odds); orange raises, blue lowers the chance")
+    ax.set_title("Which ingredients the logistic regression reads", loc="left", weight="bold")
+    ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
-    path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150)
     plt.close(fig)
 
 
 # --------------------------------------------------------------------------- main
-def main(argv=None) -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--build", action="store_true", help="rebuild the cache from PATSTAT (TIP only)")
-    ap.add_argument("--config", default=CONFIG_PATH)
-    args = ap.parse_args(argv)
-    cfg = build_config(args.config)
-
-    feat, fam_firm = load_or_build(cfg, args.build)
+def main(cfg=CONFIG, build: bool = False) -> None:
+    feat, fam_firm = load_or_build(cfg, build)
     feat = add_target(feat, cfg)
     print_checks(feat, cfg)
+    m = models_stage(feat)
 
-    exp, chosen = experiments(feat, cfg)
-    res = test_stage(feat, chosen, cfg)
-    cols = variants()[chosen]
-    if res["best"] == "Logistic regression":
-        print("\nImportance (mean |SHAP value|, 6.7):\n" + importance(res["model"], res["test"][cols].fillna(0)).round(3).to_string())
+    names = fam_firm.groupby("docdb_family_id").firm.apply(lambda s: ", ".join(sorted(s)))
+    top = feat.loc[m["p_future"].nlargest(10).index].assign(p_future=m["p_future"], firms=names)
+    print(f"\n{len(m['p_future']):,} newest families scored with the {m['best'].lower()}. The top 10:")
+    print(top[["priority_year", "firms", "p_future", "new_pair", "new_pair_far", "originality", "family_size_pub",
+               "backward_npl"]].round(2).to_string())
 
-    # 6.9 retrain the best model on every labelled family (train, test and the recent years), score the newest
-    labelled = feat[feat.complete & feat.role.isin(["train", "test", "recent"])]
-    final = clone(res["model"]).fit(labelled[cols].fillna(0), labelled.y.astype(int))
-    newest = feat[feat.role == "newest"]
-    p_new = pd.Series(final.predict_proba(newest[cols].fillna(0))[:, 1], index=newest.index)
-    print(f"\n{len(newest):,} newest families (priority {cfg['newest_years'][0]}-{cfg['newest_years'][1]}) scored with "
-          f"the {res['best'].lower()} trained on {len(labelled):,} labelled families")
+    out, all_firms = firms_stage(feat, fam_firm, m["p_future"], cfg)
 
-    # firms Enel can buy or partner with (Step 3 rule)
-    excluded = step3.state_firms(fam_firm.firm.unique(), cfg)
-    links = fam_firm[~fam_firm.firm.isin(excluded)]
-    gone = fam_firm[fam_firm.firm.isin(excluded) & fam_firm.docdb_family_id.isin(newest.index)]
-    print(f"State firms left out: {gone.firm.nunique()} with {gone.docdb_family_id.nunique():,} newest families")
-    check = firm_check(res["test"], res["p_test"], links, cfg)
-
-    agg_all = aggregate(p_new, links)
-    present = (pd.read_csv(cfg["present_csv"], index_col=0).score if cfg["present_csv"].exists() else None)
-    top = list(present.index) if present is not None else list(agg_all.sort_values("families").index[-10:])
-    agg = agg_all.reindex(top).fillna(0)                 # same firms as the present score; no newest family = 0
-    AGG = cfg["aggregation"]
-    shown = agg[["families"] + AGGS].rank(ascending=False, method="first").astype(int)
-    print(f"\nLeaderboard of the quadrant's firms (position under each aggregation; 7):")
-    print(shown.to_string())
-    print("Spearman with the patent count: " + ", ".join(
-        f"{a} {agg.families.corr(agg[a], method='spearman'):.2f}" for a in AGGS))
-
-    rules = rule_based(feat, links, top, cfg)
-    scores = pd.DataFrame({"prediction-based": 100 * agg[AGG] / agg[AGG].mean(), "rule-based": rules.rule_score})
-    out = agg.join(rules.drop(columns=["newest families", "rule_score"])).join(scores)
-    if present is not None:
-        q = quadrant(present.reindex(top), scores[cfg["future"]], set(cfg["large_groups"]))
-        out = out.join(q)
-        plot_quadrant(q, cfg["figures"] / "step4_quadrant.png", f"The quadrant tomorrow (future score: {cfg['future']})")
-        print(f"\nRank correlation present vs future: {q.present.corr(q.future, method='spearman'):.2f}")
-    else:
-        print(f"\n{cfg['present_csv'].name} not found (run Step 3): firms = the 10 with most newest families, no quadrant")
-    print(f"\nFuture score of the quadrant's firms ({AGG}, 100 = average firm):")
-    print(out.sort_values(cfg["future"], ascending=False).round(2).to_string())
-
-    emerging = agg_all[agg_all.families >= cfg["min_newest_families"]].assign(
-        score=lambda d: 100 * d[AGG] / agg[AGG].mean(), in_quadrant=lambda d: d.index.isin(top))
-    emerging = emerging.sort_values(AGG, ascending=False)
-    print(f"\nEvery investable firm with {cfg['min_newest_families']}+ newest families ({len(emerging)}), top 15 by {AGG}:")
-    print(emerging.head(15).round(2).to_string())
-
-    cfg["output_csv"].parent.mkdir(parents=True, exist_ok=True)
-    out.rename_axis("firm").to_csv(cfg["output_csv"])
-    emerging.rename_axis("firm").to_csv(cfg["output_csv"].with_name("future_scores_all.csv"))
-    pd.concat([exp, res["table"], check.reset_index().rename(columns={"index": "model"}).assign(stage="firm check")]
-              ).to_csv(cfg["output_csv"].with_name("future_scores_evaluation.csv"), index=False)
-    plot_curves(res["test"].y, res["curves"], cfg["figures"] / "step4_precision_recall.png")
-    print(f"\nWritten: {cfg['output_csv'].name}, future_scores_all.csv, future_scores_evaluation.csv, figures in "
-          f"{cfg['figures']}")
+    path = Path(cfg["output_csv"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out.round(4).to_csv(path)
+    all_firms.round(4).to_csv(path.with_name(path.stem + "_all.csv"))
+    m["table"].assign(best=lambda t: t.index == m["best"]).round(4).to_csv(path.with_name(path.stem + "_evaluation.csv"))
+    figures = Path(cfg["figures"])
+    figures.mkdir(parents=True, exist_ok=True)
+    plot_curves(m["y_test"], m["rankings"], [n for n in m["rankings"] if n not in BASELINES],
+                figures / "step4_precision_recall.png")
+    plot_importance(m["importance"], figures / "step4_importance.png")
+    print(f"\nSaved: {path}, _all, _evaluation; figures in {figures}")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Step 4 · future score. Parameters from config/sector.yaml; "
+                                                 "the options override them for one run.")
+    parser.add_argument("--config", default=CONFIG_PATH)
+    parser.add_argument("--env", choices=["TEST", "PROD"])
+    parser.add_argument("--build", action="store_true", help="rebuild the cache from PATSTAT (TIP only)")
+    args = parser.parse_args()
+    cfg = build_config(args.config)
+    if args.env:
+        cfg["env"] = args.env
+    main(cfg, args.build)

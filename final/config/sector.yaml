@@ -58,25 +58,23 @@ present_score:               # Step 3 · src/03_present_score.py · the reason f
 future_score:                # Step 4 · src/04_future_score.py · notebook 50 (tutorial 5) · reasons: docs/04_future_score.md
   output_csv: outputs/tables/future_scores.csv   # the quadrant's firms; _all and _evaluation written next to it
   cache: outputs/tables/step4_families.csv       # family table built on TIP (step4_family_firms.csv next to it)
-  figures: outputs/figures                       # step4_precision_recall.png, step4_quadrant.png
+  figures: outputs/figures                       # step4_precision_recall.png, step4_importance.png
   keep_ipr: [PI]               # inventions only, as Step 3
   # --- target (notebook 50, 6.1-6.3)
   horizon: 3                   # H: forward citations within H years of the priority year (3 or 5 are in the cache)
   last_citation_year: 2025     # last year of citations in the PATSTAT edition: labelled if priority + H <= 2025
   top_share: 0.20              # y = 1 if strictly above the 80th percentile of its priority year (and > 0)
-  # --- groups by priority year (notebook 50, 6.2); 2020-2022 = "recent": labelled, used only to retrain at the end
-  train_years: [2008, 2015]    # earlier years = history (CPC pairs seen before)
-  validation_years: [2014, 2015]   # inside the training years: the extra ingredients are judged here, not on test
-  test_years: [2016, 2019]
-  newest_years: [2023, 2025]   # notebook: the last 3 priority years published; 2026 is mostly unpublished
+  # --- groups by priority year (notebook 50, 6.2: test right before newest); earlier years = history (CPC pairs)
+  train_years: [2011, 2018]    # the 8 years before test, as in the notebook
+  test_years: [2019, 2022]     # the 4 labelled years right before the newest (2022 + 3 = 2025)
+  newest_years: [2023, 2025]   # the last 3 priority years published; 2026 is mostly unpublished
   # --- from families to firms (notebook 50, sections 5 and 7)
   aggregation: top3            # mean, sum, top_decile, max or top3 of the predicted probabilities
   min_newest_families: 5       # lecture: about 5 new families before a firm's share means anything (all-firms table)
   rule_weights: {novelty: 0.2, far_novelty: 0.2, growth: 0.2, originality: 0.2, science: 0.2}   # equal
   future: prediction-based     # the x-axis: prediction-based (notebook 50 default) or rule-based
   large_groups: [PANASONIC, SAMSUNG SDI, GENERAL ELECTRIC, TOSHIBA, NEC, HITACHI, LSIS, KYOCERA, SIEMENS, SANYO ELECTRIC]
-                               # too large for Enel to buy: a Visionary among them is a partner (notebook 50, LARGE)
-  bootstrap: 1000              # resamples for the interval of the gain over the best baseline
+                               # (Step 5) too large for Enel to buy: a Visionary among them is a partner (notebook 50, LARGE)
 
 quadrant:                    # (not used yet: Step 5)
   split: median              # where the axes are cut: median of the scored firms (or 100 = average)
