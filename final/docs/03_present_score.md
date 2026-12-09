@@ -8,7 +8,7 @@ The present score ranks the sector's main firms by what has already happened to 
 
 1. **Data.** For the 28,388 families of dataset V6, PATSTAT gives the applications (`tls201`), their CPC codes (`tls224`), the applicants (`tls207`, `tls206`) and the citations between families (`tls228`).
 2. **Families.** One DOCDB family = one invention. Each gets its priority year, its first publication year and its main CPC subclass.
-3. **Firms.** Applicants become firms with the firm map (`docs/harmonize_firms.md`). Only firms Enel can buy or partner with are scored: the 10 largest in the window.
+3. **Firms.** Applicants become firms with the firm map (`docs/harmonize_firms.md`). Only firms Enel can buy or partner with are scored: the shortlist `config/firms_to_score.csv`, which holds the 10 largest in the window and Step 4's private candidates.
 4. **Indicators.** Four per firm (below).
 5. **Score.** Each indicator is divided by its mean over the scored firms, then weighted: **100 = the average scored firm**.
 6. **Robustness.** The ranking is recomputed under other settings and compared with ours (Spearman).
@@ -27,7 +27,7 @@ The present score ranks the sector's main firms by what has already happened to 
 | Choice | Value | Normal way | Same? | Why |
 |---|---|---|---|---|
 | Window (`window`) | 2010–2018 | tutorial: stop before the share granted drops | same | 60–67 % granted and 99–100 % complete citation windows in every year up to 2018. Both drop from 2019 (57 % and 81 %; 2020: 56 % and 45 %). Before 2010, under 200 families a year |
-| Firms scored (`n_firms_to_score`) | 10 largest | tutorial: 10 | same | 10 fill the quadrant (5 on each side of the median), and Step 4 adds its Visionaries |
+| Firms scored (`n_firms_to_score`, `firms_csv`) | 10 largest + 7 private firms from Step 4 | tutorial: 10 | differs | 10 fill the quadrant (5 on each side of the median). The 7 are the private firms among the 15 best newest portfolios of Step 4: CATL, Sungrow, Gotion (Hefei Guoxuan), Delta, Wanbang, Ginlong, Anhui Yousai. They grew after 2018, so the window alone misses them. A firm with no family in the window cannot be scored: the run prints it (Wanbang, Ginlong, Anhui Yousai) |
 | Minimum portfolio (`min_families`) | 10 families | tutorial: 10 | same | with fewer, one citation or one refusal changes a rate completely. Not binding: the 10th firm has 42 |
 | Who can be scored (`investable`) | no state firms, no universities | tutorial: all companies | differs | the lecturer's rule: a firm Enel cannot buy or partner with is not a target (next section) |
 | Inventions only (`keep_ipr`) | `PI` | tutorial: EP applications, all inventions | same | utility models are registered without examining the inventive step: 2,331 of them, 99 % "granted" |
@@ -48,10 +48,12 @@ The present score ranks the sector's main firms by what has already happened to 
 - **Universities.** Only applicants whose `psn_sector` is exactly COMPANY are kept. This also drops mixed labels such as COMPANY UNIVERSITY.
 - **State firms.** PATSTAT does not say who owns a company: State Grid is tagged COMPANY like Panasonic. A firm is a state firm if:
   1. its label contains STATE GRID, POWER GRID, POWER SUPPLY BUREAU or ELECTRIC POWER RESEARCH, words used only by the Chinese state grids and their branches and institutes. Only the label is read, because some applicant names of private firms contain these words (ABB POWER GRIDS, SUNGROW POWER SUPPLY). POWER SUPPLY alone is not used: it also names private makers (GOODWE POWER SUPPLY TECHNOLOGY);
-  2. or it is in the config list of state groups whose name does not show it, with its owner: NARI, Xuji, Huaneng, KEPCO, PowerChina and others.
+  2. or it is in the config list of state groups whose name does not show it, with its owner: NARI, Xuji, Huaneng, KEPCO, PowerChina and others. On 2026-12-09 the state firms found among Step 4's best candidates were added (Three Gorges, State Grid and SOE units, see `docs/04_future_score.md`).
 - **Effect.** 34 state firms with 591 families are left out (`present_scores_excluded.csv`). Only State Grid (384 families) would have been among the 10 largest. Excluded firms still count in the sector: in the denominator of volume and in the citation cohorts.
 
 ## Results (run 6)
+
+Run 6 scored the 10 largest only. Rerun on TIP with the shortlist to add the 7 private firms (the scores of all firms move: 100 = the average scored firm).
 
 | Rank | Firm | Families | Influence | Success | Globalization | Score |
 |---:|---|---:|---:|---:|---:|---:|

@@ -267,6 +267,7 @@ def test_target_strictly_above_the_threshold_of_its_year():
     t = fs.add_target(feat)
     assert t.threshold.iat[0] == 1 and t.y.iloc[:100].mean() == 0.15 and np.isnan(t.y.iat[100])
     assert t.role.iat[0] == "train" and t.role.iat[100] == "newest"
+    assert [fs.role(y) for y in (1999, 2010, 2026)] == ["history", "history", "later"]   # after the newest years
 
 
 def test_firm_aggregations_and_quadrant_labels():

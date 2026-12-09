@@ -42,9 +42,28 @@ investable:                  # Steps 3-5: only firms Enel can buy or partner wit
     SHANGHAI MUNICIPAL ELECTRIC POWER: State Grid Shanghai
     KOREA ELECTRIC POWER: KEPCO, majority owned by the Korean state
     XIAN THERMAL POWER RESEARCH INSTITUTE: China Huaneng Group (central SOE)
+    # added 2026-12-09 from Step 4's candidate list (docs/04_future_score.md); "co-filed" = share of its 2023-25 families
+    SHANGHAI INVESTIGATION DESIGN AND RESEARCH INSTITUTE: SIDRI, controlled by China Three Gorges since 2013
+    CHINA YANGTZE POWER: listed arm of China Three Gorges (central SOE)
+    PINGGAO: State Grid, since 2021 China Electrical Equipment Group (central SOE)
+    CHINA EPRI ELECTRIC POWER ENGINEERING: fully owned by China Electric Power Research Institute (State Grid)
+    BEIJING ELECTRIC POWER ECONOMIC TECHNOLOGY RESEARCH INSTITUTE: State Grid Beijing (co-filed 10 of 10 with State Grid)
+    JIANGXI TENGDA ELECTRIC POWER DESIGN INSTITUTE: State Grid Jiangxi (co-filed 5 of 5 with State Grid)
+    CHANGZHOU NR ELECTRIC POWER ELECTRONICS: NARI group, State Grid (co-filed 20 of 23 with NARI)
+    EAST INNER MONGOLIA ELECTRIC POWER: State Grid East Inner Mongolia (co-filed 5 of 6 with State Grid)
+    HUNAN XIANGDIAN TEST AND RESEARCH INSTITUTE: State Grid Hunan test institute
+    BRANCH COMPANY OF INNER MONGOLIA ELECTRIC POWER SCIENCE RESEARCH INSTITUTE INNER MONGOLIA POWER: Inner Mongolia Power Group (regional state)
+    ELECTRIC POWER PLANNING AND ENGINEERING INSTITUTE: EPPEI, China Energy Engineering group (central SOE)
+    NANJING SAC AUTOMATION: China Huadian group (central SOE)
+    CHINA CONSTRUCTION SECOND ENGINEERING BUREAU: China State Construction Engineering (central SOE)
+    CHANGJIANG INSTITUTE OF SURVEY PLANNING DESIGN AND RESEARCH: Changjiang Water Resources Commission (ministry)
+    PETROCHINA: CNPC (central SOE)
+    CRRC ZHUZHOU: CRRC (central SOE)
+    CHINASALT JINTAN: China National Salt Industry (central SOE)
+    BEIJING KEDONG ELECTRIC POWER CONTROL SYSTEM: NARI group, State Grid
 
 present_score:               # Step 3 · src/03_present_score.py · the reason for every value: docs/03_present_score.md
-  firms_csv: config/firms_to_score.csv   # the quadrant's firms (Steps 3-5); missing until Step 4 is redone on V6
+  firms_csv: config/firms_to_score.csv   # the quadrant's firms (Steps 3-5): the 10 largest + Step 4's private candidates
   output_csv: outputs/tables/present_scores.csv   # _robustness and _excluded are written next to it
   window: [2010, 2018]       # priority years scored (tutorial 4)
   last_citation_year: 2025   # last year of citations in the PATSTAT edition (tutorial 4)

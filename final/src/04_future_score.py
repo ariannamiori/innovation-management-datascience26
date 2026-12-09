@@ -292,7 +292,7 @@ def role(year: int, cfg=CONFIG) -> str:
         a, b = cfg[f"{name}_years"]
         if a <= year <= b:
             return name
-    return "history"
+    return "history" if year < cfg["train_years"][0] else "later"   # later: after the newest years (incomplete)
 
 
 def add_target(feat: pd.DataFrame, cfg=CONFIG) -> pd.DataFrame:
@@ -323,7 +323,7 @@ def print_checks(feat: pd.DataFrame, cfg=CONFIG) -> None:
     groups = feat.groupby("role").agg(first=("priority_year", "min"), last=("priority_year", "max"),
                                       families=("y", "size"), labelled=("complete", "mean"), base_rate=("y", "mean"))
     print("\nGroups (notebook 6.2):")
-    print(groups.reindex(["history", "train", "test", "newest"]).round(3).to_string())
+    print(groups.reindex(["history", "train", "test", "newest", "later"]).dropna(how="all").round(3).to_string())
     X = feat[FEATURES].fillna(0)
     print("\nMean ingredient per group (notebook 6.4: do the newest families look like the past?):")
     print(X.groupby(feat.role).mean().reindex(["train", "test", "newest"]).T.round(2).to_string())

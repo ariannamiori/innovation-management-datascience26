@@ -38,9 +38,9 @@ The future score asks which firms file today the inventions that will matter tom
 | Horizon (`horizon`) | H = 3 | notebook | same | storage moves fast: cells, power electronics and controls follow product cycles of a few years. H = 5 is in the cache for a check |
 | Last citation year (`last_citation_year`) | 2025 | notebook, Step 3 | same | a family is labelled only if priority + 3 ≤ 2025 |
 | Strictly above, at least 1 citation (`top_share`) | > 80th percentile | notebook 6.3 | same | ties at 0 or 1 citation would otherwise count as highly cited. The share per year is printed (often a bit below 20 %) |
-| Year split (`train_years`, `test_years`, `newest_years`) | train 2011–18, test 2019–22, newest 2023–25 | notebook 6.2: train 8 years, test the 4 labelled years right before the newest 3 (2008–15, 2016–19, 2020–22) | same structure, our years | V6 is young: 2,144 families in 2008–15, 3,870 in 2016–19, 6,847 in 2020–22, 14,343 in 2023–25. The notebook's own years would leave 2020–22 unused, and test the model on years unlike the newest, mostly Chinese, families. With the notebook's structure on our data: 4,300 train, 8,209 test, 14,343 newest (V6 counts; the run prints the final ones) |
-| Newest | the last 3 published priority years, 2023–25 | notebook: the last 3 years of its sample | same | 2026 has 1,001 families, mostly not yet published (18-month lag) |
-| History | 2000–2010 | notebook: 2000–2007, history only | same rule | 535 families. A pair of groups is "new" only against earlier years: the share with a new pair per year is printed, and it should fall over the history years (burn-in) |
+| Year split (`train_years`, `test_years`, `newest_years`) | train 2011–18, test 2019–22, newest 2023–25 | notebook 6.2: train 8 years, test the 4 labelled years right before the newest 3 (2008–15, 2016–19, 2020–22) | same structure, our years | V6 is young: 2,144 families in 2008–15, 3,870 in 2016–19, 6,847 in 2020–22, 14,343 in 2023–25. The notebook's own years would leave 2020–22 unused, and test the model on years unlike the newest, mostly Chinese, families. With the notebook's structure on our data: 4,300 train, 8,209 test, 14,343 newest in V6; after PATSTAT (inventions, published) 3,950 · 7,343 · 13,381 |
+| Newest | the last 3 published priority years, 2023–25 | notebook: the last 3 years of its sample | same 2026 is incomplete (18-month lag): its 983 published families are printed as `later` and left out |
+| History | 2000–2010 | notebook: 2000–2007, history only | same rule | 569 families (2 of them from 1999). A pair of groups is "new" only against earlier years: the share with a new pair per year is printed, and it should fall over the history years (burn-in) |
 | CPC used for pairs and breadth | main groups, no indexing codes (group ≥ 2000), no section Y | notebook: no indexing codes | differs | Y is the CPC's tagging section, not a technology. Y02E is on most V6 families (share printed): every new group would form a "far" pair with it, and it would add a fake field to originality. Step 3 ignores Y for the same reason |
 | First year of a pair | over all V6 families | notebook: over the sector sample | same | a stricter check on all of PATSTAT is a heavier query (notebook 4.5) |
 | Originality undefined | missing; 0 in the models | notebook 4.4, 6.4 | same | with fewer than 2 cited patents |
@@ -53,7 +53,7 @@ The future score asks which firms file today the inventions that will matter tom
 | Regression (6.8) | not used | notebook: "if your target is continuous" | – | our target is binary |
 | Final model | retrained on train + test | notebook 6.9 | same | the most recent known years are the closest to the newest filings |
 | Aggregation (`aggregation`) | top 3 | notebook 7: top 3 | same | Enel looks for a technology to buy or partner with: breakthrough potential. Size is already in the patent count, which the leaderboard compares |
-| Firms of the quadrant | the 10 of Step 3 | notebook: the same firms as the present score | same | every investable firm with 5+ newest families is in `future_scores_all.csv` (lecture: about 5 new families before a share means anything): the candidate Visionaries |
+| Firms of the quadrant | the firms of Step 3: its 10 largest + the private candidates below | notebook: the same firms as the present score | same | every investable firm with 5+ newest families is in `future_scores_all.csv` (lecture: about 5 new families before a share means anything). The private firms among its 15 best are added to Step 3's shortlist `config/firms_to_score.csv` |
 | No newest family | future score 0 | notebook 5.2, 7 | same | no sign of where the firm is going |
 | Rule-based dimensions | novelty, far novelty, originality, science, growth | notebook 5.2 | same | |
 | Rule-based weights (`rule_weights`) | 0.2 each | notebook: an example for coffee capsules | differs | the notebook says the weights come from the sector and the client. Nothing gives a reason to prefer one dimension, as in Step 3 |
@@ -66,14 +66,133 @@ The same as Step 3 (`state_firms` of `src/03_present_score.py`): only applicants
 
 ## Results
 
-To be filled from the TIP run:
+Run on the cache of 2026-12-09 (built on TIP from PATSTAT PROD), with XGBoost. The first TIP run had no xgboost and used the fallback: see the check at the end.
 
-- groups, base rates and the per-year table
-- the test table (models, baselines, random) and the best model
-- the SHAP ranking of the ingredients
-- the top newest families
-- the leaderboard and the future score of the 10 firms
-- the candidate Visionaries (each checked by hand: who owns it, is it investable, is it small enough to buy)
+**Data.** 26,226 families have an invention application. 2,331 applications that are not inventions were dropped, which left 2,162 families out. Y02E is on 42 % of the families. Backward citations come mostly from search reports (SEA 125,764, APP 71,836, ISR 21,902); EXA (2,269) and OPP (25) were dropped.
+
+| Group | Years | Families | Highly cited |
+|---|---|---|---|
+| history | 1999–2010 | 569 | (18.8 %) |
+| train | 2011–2018 | 3,950 | 17.0 % (671) |
+| test | 2019–2022 | 7,343 | 18.4 % (1,350) |
+| newest | 2023–2025 | 13,381 | – |
+| later | 2026 | 983 | – (left out) |
+
+- **Target.** The year threshold is 4–5 citations within 3 years (3 in 2022). The highly cited share is 14–19 % per year, just below 20 % because of the ties. 23–39 % of the families have no citation at all.
+- **Burn-in.** The share of families with a new pair falls from 92 % (2000) to 22 % (2011) and 7 % (2025). The history is short but the curve has settled by the train years.
+- **Drift (notebook 6.4).**
+  - The newest families look different from the past: 2.4 backward patent citations against 12.4 in train, 0.3 non-patent against 2.3, originality 0.19 against 0.37, family size 1.04 against 1.64, PCT 4 % against 28 %.
+  - Part of the gap is truncation: search reports and later filings are not in PATSTAT yet for the newest families. The model's probabilities for 2023–25 are therefore lower, and they rank the families better than they measure them. The firm score is relative (100 = average firm), so it uses only the ranking.
+- **Offices.** CN-only families are more often highly cited (20.3 %) than the others (13.7 %). 77 % of the families are CN-only.
+
+**Test years (notebook 6.6), K = 734 (10 % of test).**
+
+| | Average precision | ROC AUC | Precision@K | Recall@K | Lift |
+|---|---|---|---|---|---|
+| **Boosted trees (XGBoost)** | **0.276** | 0.638 | 0.334 | 0.181 | **1.50** |
+| Logistic regression | 0.271 | 0.629 | 0.294 | 0.160 | 1.47 |
+| Random forest | 0.262 | 0.634 | 0.279 | 0.152 | 1.42 |
+| SVM | 0.262 | 0.623 | 0.328 | 0.179 | 1.42 |
+| Baseline: originality alone | 0.188 | 0.528 | 0.176 | 0.096 | 1.02 |
+| Random ranking | 0.184 | 0.500 | 0.184 | 0.100 | 1.00 |
+| Baseline: family size at publication | 0.175 | 0.492 | 0.139 | 0.076 | 0.95 |
+
+- **The models beat both baselines and random.** Among the 10 % of test families the boosted trees flag, one in three is highly cited, against 18 % at random (lift 1.5).
+- **All four models are close.** The signal is in the ingredients, not in the choice of model.
+- **The baselines are no better than random.** The notebook's "a family worth more countries is worth more" does not hold on V6: almost every family is filed in one office at publication.
+- **Accuracy would mislead.** "Always no" is right 82 % of the time and finds no highly cited family. The logistic regression cut at 0.5 is right 63 % of the time and finds 726.
+
+**What the logistic regression reads (mean |SHAP|, `step4_importance.png`).**
+
+| Rank | Ingredient | Effect on the chance |
+|---|---|---|
+| 1 | `pct_pub` | lowers it |
+| 2 | `academic` | raises it |
+| 3 | `n_inventors` | raises it |
+| 4 | `originality` | raises it |
+| 5 | `n_applicants` | raises it |
+| 6 | `backward_pat` | raises it |
+| 7 | `n_groups` | lowers it |
+| 8 | `backward_npl` | raises it |
+
+- Recombination (`new_pair`, `new_pair_far`) and family size add almost nothing. `n_subclasses` adds nothing.
+- **A PCT request lowers the chance, against the notebook's intuition.** PCT families are seldom CN-only, and CN-only families are cited more within 3 years (above). `pct_pub` partly marks the office, not the value: a limitation of citations as the target.
+
+**Newest families.** The top 10 p_future (0.83–0.91) are:
+- 4 of State Grid and other grid design institutes
+- 2 of CATL
+- 1 each of Sungrow, Wanbang (Star Charge) and Gotion (Hefei Guoxuan)
+- 1 with no company applicant
+
+53 % of the newest families have a state firm among their applicants.
+
+**The quadrant's firms (Step 3), top 3, 100 = average firm.** This run has Step 3's 10 largest only. The rerun with the shortlist adds the private candidates below and moves every score (100 = the average of the quadrant's firms).
+
+| Firm | Newest families | Top 3 | Prediction-based | Rule-based | Present | Quadrant |
+|---|---|---|---|---|---|---|
+| General Electric | 1 | 0.77 | 267 | 259 | 104 | Leader |
+| Toshiba | 8 | 0.53 | 185 | 49 | 104 | Leader |
+| Siemens | 15 | 0.42 | 145 | 128 | 82 | Visionary |
+| Hitachi | 19 | 0.38 | 134 | 38 | 96 | Visionary |
+| Panasonic | 22 | 0.28 | 99 | 54 | 124 | Leader |
+| Samsung SDI | 9 | 0.26 | 91 | 153 | 123 | Challenger |
+| Kyocera | 3 | 0.23 | 79 | 19 | 93 | Niche player |
+| NEC | 0 | 0 | 0 | 0 | 100 | Challenger |
+| LSIS | 0 | 0 | 0 | 0 | 96 | Niche player |
+| Sanyo Electric | 0 | 0 | 0 | 0 | 78 | Niche player |
+
+- **Present and future agree only loosely** (Spearman 0.37).
+- **Three of the 10 firms have no newest family.** NEC, LSIS and Sanyo (absorbed by Panasonic) no longer file in the sector.
+- **General Electric leads on one family.**
+  - Top 3 of 1 is that one family: the notebook's rule, kept, but not evidence.
+  - Kyocera has 3 families and Samsung SDI 9: fewer than the 5 the lecture asks for.
+- **The leaderboard.** Every aggregation puts GE, Toshiba and Siemens first. Hitachi and Panasonic lead on the patent count and the sum (they file most), and fall back on `mean`, `max` and `top3`.
+- **The rule-based score disagrees on Samsung SDI** (153 against 91) and on Toshiba and Hitachi. It rewards novelty and growth, the model rewards what was cited.
+
+**The quadrant's firms are not where the sector's future is.**
+- 164 of the 176 investable firms with 5+ newest families score above 100.
+- The 10 firms are the incumbents of Step 3's window (2010–18), almost all Japanese, Korean or European.
+- The newest filings with the highest predictions are Chinese: part of that is the office effect above.
+
+The 15 best investable firms outside the quadrant (`future_scores_all.csv`), each checked by hand on 2026-12-09. Co-filed = the share of its 2023–25 families with a state firm among the applicants. The owner comes from company sources; where none was found, from the co-filing and the name (marked *data*).
+
+| Firm | Newest families | Score | Co-filed | Main co-applicant | Owner | Decision |
+|---|---|---|---|---|---|
+| CATL (Contemporary Amperex) | 132 | 303 | 1 % | | private, listed | quadrant (partner: too large to buy) |
+| Anhui Yousai Technology | 19 | 282 | 89 % | Three Gorges (16) | private, small listed firm in Wuhu (安徽佑赛科技): a supplier of Three Gorges | quadrant |
+| Shanghai Investigation, Design and Research Institute | 46 | 279 | 26 % | Three Gorges (12) | controlled by China Three Gorges since 2013 | state |
+| Jiangxi Tengda Electric Power Design Institute | 5 | 275 | 100 % | State Grid (5) | State Grid Jiangxi (*data*) | state |
+| Sungrow | 90 | 270 | 2 % | | private, listed | quadrant |
+| Gotion (Hefei Guoxuan) | 27 | 267 | 0 % | | listed, Volkswagen the largest shareholder | quadrant |
+| Changzhou NR Electric Power Electronics | 23 | 264 | 87 % | NARI (20) | NARI group, State Grid (*data*) | state |
+| Pinggao | 18 | 264 | 0 % | | State Grid, since 2021 China Electrical Equipment Group | state |
+| Beijing Electric Power Economic Technology Research Institute | 10 | 253 | 100 % | State Grid (10) | State Grid Beijing (*data*) | state |
+| Wanbang Digital Energy (Star Charge) | 14 | 249 | 0 % | | private | quadrant |
+| Inner Mongolia Electric Power Science Research Institute (branch) | 43 | 239 | 0 % | Inner Mongolia Power (2) | Inner Mongolia Power Group, owned by the region | state |
+| Ginlong (Solis) | 21 | 238 | 0 % | | private, listed | quadrant |
+| Delta Electronics | 20 | 236 | 0 % | | private, listed (Taiwan) | quadrant |
+| China EPRI Electric Power Engineering | 5 | 234 | 60 % | NARI, State Grid | fully owned by China Electric Power Research Institute (State Grid) | state |
+| Electric Power Planning and Engineering Institute | 22 | 233 | 5 % | | China Energy Engineering group | state |
+
+- **Step 3's word rule missed 8 of the 15**: state firms whose name shows no group. They are now in `investable.state_firms`, with their owner (no rebuild needed).
+- **Firms further down the list.** Removing them moves other firms up. The state firms that then appear in the top 15 were added too:
+  - China Yangtze Power and Changjiang Institute (Three Gorges, Changjiang Water Resources Commission)
+  - East Inner Mongolia Electric Power and Hunan Xiangdian (State Grid)
+  - Beijing Kedong (NARI)
+  - Nanjing SAC (Huadian)
+  - China Construction Second Engineering Bureau, PetroChina, CRRC Zhuzhou and China Salt Jintan
+- **What stays open.** Zhongneng Zhixin is unclear: it co-files only with EPPEI. Firms below the 15 best are not checked.
+- **The 7 private firms join the quadrant through Step 3's shortlist `config/firms_to_score.csv`.**
+  - Step 3 can score CATL, Sungrow, Gotion and Delta: they have families in its window 2010–18 (3, 18, 1 and 4).
+  - Wanbang, Ginlong and Anhui Yousai filed nothing before 2019. Step 3 prints them as not scored, and they stay in `future_scores_all.csv` only.
+  - Next in line are Midea and Huawei (231 and 226): not added.
+- **Small enough to buy:** not checked yet.
+
+**Check: the fallback model.**
+- The first TIP run had no xgboost, so it used `HistGradientBoosting`.
+- The test table is the same: average precision 0.275, lift 1.49.
+- At firm level, Samsung SDI (131, Leader) and Panasonic (107, Challenger) swap: both sit near the median cut.
+- Their quadrant is not settled by the data. Install xgboost on TIP (`pip install xgboost`) so the outputs there match this table.
 
 ## Earlier runs
 
@@ -112,13 +231,16 @@ Each one is to be tried only on validation years inside the training years, so t
 - **"New to the sector"** is measured against V6 only, with a short history before 2011.
 - **Non-patent citations** are free text: books, standards and papers mixed together (notebook 4.3).
 - **Relative scores.** 100 is the average of the quadrant's firms: adding or removing a firm moves everyone.
-- **State firms.** Smaller state firms whose name shows no group are not caught (Step 3).
+- **State firms.** Smaller state firms whose name shows no group are not caught (Step 3): 8 of the 15 best candidates above.
+- **Drift.** The newest families have fewer backward citations and family members only because PATSTAT has not caught up yet: the probabilities are low for 2023–25, only their ranking is used.
+- **Few newest families.** Top 3 of a firm with 1–3 families rests on those few (General Electric, Kyocera).
 
 ## How to run
 
 On TIP, from `final/`, after Step 3:
 
 ```
+pip install xgboost                       # once: the notebook's boosted trees (else the fallback runs)
 python src/04_future_score.py            # first run: builds the cache from PATSTAT, then scores
 python src/04_future_score.py --build    # rebuild the cache
 ```
