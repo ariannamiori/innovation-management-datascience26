@@ -1,16 +1,22 @@
 # Technical appendix · Step 4 · Future score
 
-Code `src/04_future_score.py` · Parameters `config/sector.yaml` (section `future_score`) · Input `data/dataset_V6.csv` (Step 0), `outputs/tables/firm_map.csv` (`src/harmonize_firms.py`), `outputs/tables/present_scores.csv` (Step 3), PATSTAT on TIP · Output `outputs/tables/future_scores.csv`, `_all.csv`, `_evaluation.csv`, `outputs/figures/step4_precision_recall.png`, `step4_importance.png`
+Code `src/04_future_score.py` · Parameters `config/sector.yaml` (section `future_score`) · Input `data/dataset_V6.csv` (Step 0), `outputs/tables/firm_map.csv` (`src/harmonize_firms.py`), `outputs/tables/present_scores.csv` (Step 3), PATSTAT on TIP · Output `outputs/tables/future_scores.csv`, `_all.csv`, `_evaluation.csv`, `_horizons.csv`, `_extras.csv`, `outputs/figures/step4_precision_recall.png`, `step4_importance.png`
 
-The future score asks which firms file today the inventions that will matter tomorrow. It is the x-axis of the Magic Quadrant ("completeness of vision"). New filings have no grants or citations yet, so they are scored only with what is known on the day they are published. The method is tutorial 5 (notebook 50) and the lecture *Predicting future value*, from the patent perspective. The kickoff asks for "your own algorithm on recent filings": ours is the notebook's supervised method, with its rule-based score alongside.
+The future score asks which firms file today the inventions that will matter tomorrow. It is the x-axis of the Magic Quadrant ("completeness of vision"). New filings have no grants or citations yet, so they are scored only with what is known on the day they are published. The method is tutorial 5 (notebook 50) and the lecture *Predicting future value*, from the patent perspective. The kickoff asks for "your own algorithm on recent filings". Ours is the notebook's supervised method, with its rule-based score alongside, and three additions from the kickoff:
+- two extra ingredients, text novelty (Kelly et al., 2021) and early filing in hot subfields, kept only if they help on validation years;
+- a check with the kickoff's 5-year horizon.
 
 ## How it works
 
 1. **Families.** One row per published DOCDB family of V6 with an invention application. Its clock starts at the priority year (t0).
-2. **Ingredients.** The 12 columns of notebook 50, all known when the family is first published (table below).
+2. **Ingredients.** The 12 columns of notebook 50 and 2 extras from the kickoff, all known when the family is first published (table below).
 3. **Target.** The forward citations from other families within H = 3 years of the priority year. y = 1 if a family is strictly above the 80th percentile of its priority year and has at least one citation: a "highly cited" family.
 4. **Groups by priority year.** History 2000–2010 · train 2011–2018 · test 2019–2022 · newest 2023–2025.
-5. **Models.** The four classifiers of notebook 50 learn on the train years. On the test years they are compared on average precision, against two baselines and a random pick. The logistic regression is explained with SHAP values.
+5. **Models.**
+   - **Extras.** Each extra ingredient is judged on the validation years 2017–2018, with the models learning on 2011–2016. It is kept only if it raises the average precision.
+   - **Comparison.** The four classifiers of notebook 50 learn on the train years. If an extra was kept, so do the logistic regression and the boosted trees with it. On the test years all are compared on average precision, against two baselines and a random pick.
+   - **Explanation.** The logistic regression is explained with SHAP values.
+   - **Horizon check.** The same comparison with the target at H = 5.
 6. **Newest families.** The best model is retrained on train + test and gives each newest family the probability of becoming highly cited.
 7. **Firms.** The predictions of each firm's newest families are aggregated (top 3). 100 = the average firm of the quadrant. The firms are those of Step 3 (its 10 largest and the private candidates of this step), and a firm with no newest family gets 0. The rule-based score of notebook 50 (section 5) is computed for the same firms.
 8. **Preview.** Present (Step 3) against future, cut at the medians. The figure and the advice (target or partner) are Step 5.
@@ -24,6 +30,8 @@ The future score asks which firms file today the inventions that will matter tom
 | Originality | `originality` | prior art from many fields: 1 − Σ s² over the cited patents' CPC subclasses | Trajtenberg, Henderson & Jaffe (1997) |
 | Recombination | `new_pair`, `new_pair_far` | a pair of CPC main groups never seen before in the sector (across two CPC sections) | Fleming (2001), Verhoeven et al. (2016) |
 | Breadth | `n_groups`, `n_subclasses` | the invention spans many technologies | Lerner (1994) |
+| *Extra:* text novelty | `text_novelty` | the abstract is unlike the sector's earlier abstracts: 1 − mean TF-IDF cosine similarity to the 5 most similar earlier ones, word weights learnt on earlier abstracts only, as a percentile within the priority year | kickoff; Kelly, Papanikolaou, Seru & Taddy (2021) |
+| *Extra:* hot subfield | `hot_subfield` | the family enters a CPC group whose share of the sector grew in the 5 years before its priority year, against the 5 years before those (log2 of the ratio, its fastest group) | kickoff ("early filing in hot subfields"); tutorial 1, 5.3 |
 
 ## Every choice, and why
 
@@ -47,6 +55,12 @@ The future score asks which firms file today the inventions that will matter tom
 | Backward citations | search phase only (no EXA, OPP) | notebook 4.3 | same | examination and opposition citations come years later: leakage |
 | Models | logistic regression, SVM, random forest, boosted trees, the notebook's settings | notebook 6.5 | same | XGBoost (in `requirements.txt`); without it, the notebook's fallback `HistGradientBoosting`. The run prints which one ran |
 | Metric | average precision, lift, ROC AUC, precision@K and recall@K (K = 10 % of test) | notebook 6.6 | same | rare positives: accuracy rewards "always no" (printed) |
+| Horizon check | the same models with H = 5, on the test years with a complete 5-year window (2019–2020) | kickoff: "5-year later activity" | added | the kickoff measures what happened 5 years after T, notebook 50 uses 3. H = 3 stays the target: it labels all 4 test years (7,343 families, against 2,624 at H = 5). The check shows the result does not depend on it |
+| Extra ingredients (`extras`) | text novelty, hot subfield | kickoff: "text-based novelty", "early filing in hot subfields" | added | the kickoff's forward-looking signals that notebook 50 leaves out. Generality is not added: it needs forward citations, which recent filings do not have (kickoff) |
+| Judging the extras (`validation_years`) | kept if they raise the mean average precision of the logistic regression and the boosted trees on 2017–2018, the models learning on 2011–2016 | earlier version of this step (`66ba006`) | – | the test years are used once, for the final comparison: the claim "the extras help" is not tuned on them |
+| Text novelty method (`text_neighbours`) | TF-IDF, 5 nearest earlier abstracts, percentile within the year | notebook 4.6: surprise of a language model, on examples only | differs | the language model needs about a second per abstract on TIP's CPU: 26k abstracts would take hours. TF-IDF similarity is the kickoff's own source (Kelly et al.). Only earlier abstracts, and word weights learnt on them only: no leakage. The prior art grows about 20 times over the years, so the raw value falls with the year (printed): the percentile within the year removes that |
+| Text: missing | the middle of its year (0.5) | – | – | no English abstract in PATSTAT (`tls203`), or fewer than 50 earlier abstracts. The share is printed |
+| Hot subfield method (`hot_window`) | shares of the sector, two 5-year windows before the priority year | tutorial 1, 5.3: growth of a CPC group between two 5-year periods | same idea | only earlier years count (known at filing). Shares instead of counts, because the sector itself grows about 20 times: with counts every group would look hot. Missing (no family in the earlier window, growth undefined as in tutorial 1) = 0, no growth |
 | Baselines | family size at publication, originality alone, random | notebook 6.6 | same | if the best model does not beat them, the run warns. Notebook: then use the baseline |
 | Model choice | best average precision on the test years | notebook 6.6 | same | the test years are used once, so the "beats the baseline" claim stays honest |
 | Explanation | mean \|SHAP\| of the logistic regression | notebook 6.7 (`shap`) | same values | for a linear model the SHAP value is the coefficient × (value − training mean), exactly what `shap.LinearExplainer` gives. Computed directly, without the extra package |
@@ -105,6 +119,22 @@ The family and model results are the same in both runs.
 - **All four models are close.** The signal is in the ingredients, not in the choice of model.
 - **The baselines are no better than random.** The notebook's "a family worth more countries is worth more" does not hold on V6: almost every family is filed in one office at publication.
 - **Accuracy would mislead.** "Always no" is right 82 % of the time and finds no highly cited family. The logistic regression cut at 0.5 is right 63 % of the time and finds 726.
+
+**Horizon check (kickoff: "5-year later activity").** The same models on the test years with a complete 5-year window (2019–2020, 2,624 families), with the target at H = 3 and at H = 5:
+
+| | H = 3 | H = 5 |
+|---|---|---|
+| Boosted trees | 0.270 | 0.265 |
+| Logistic regression | 0.261 | 0.267 |
+| Baseline: originality alone | 0.175 | 0.186 |
+| Baseline: family size at publication | 0.170 | 0.180 |
+| Random (base rate) | 0.178 | 0.166 |
+| Lift of the best model | 1.51 | 1.61 |
+
+- 79 % of the families highly cited at 3 years are highly cited at 5 years too.
+- The models beat the baselines at both horizons, by more at 5 years. The 3-year target is not what makes the result.
+
+**Extra ingredients (validation years 2017–2018).** To be filled from the next TIP run (`future_scores_extras.csv`). It needs the abstracts and CPC groups, which the first runs did not fetch.
 
 **What the logistic regression reads (mean |SHAP|, `step4_importance.png`).**
 
@@ -209,7 +239,8 @@ The 15 best investable firms outside the quadrant in run 1 (`future_scores_all.c
 ## Earlier runs
 
 - **Runs 1–6** (commit `ac450a8`): our own method (percentiles of 7 ingredients, weights learned by least squares, a rolling back-test). On V6 it beat the best baseline on grant only, and its choices had been tuned on the earlier v4 list.
-- **Commit `66ba006`**: notebook 50, plus 7 extra-measure variants judged on validation years, and a bootstrap of the gain. It was never run on TIP. It was replaced by this version: notebook 50 only, with the test right before the newest years.
+- **Commit `66ba006`**: notebook 50, plus 7 extra-measure variants judged on validation years, and a bootstrap of the gain. It was never run on TIP. It was replaced by notebook 50 only, with the test right before the newest years (runs 1 and 2 above).
+- **2026-12-09, later**: the horizon check and the two extras from the kickoff were added, judged as in `66ba006` on validation years.
 
 ## Possible next steps
 
@@ -217,9 +248,9 @@ Each one is to be tried only on validation years inside the training years, so t
 
 - X/Y citations in the search report (`tls215`)
 - applicant experience in the sector
-- the growth of the family's CPC group
 - the offices chosen first
-- text novelty of the abstract: the TF-IDF similarity to earlier abstracts, or the surprise of a language model (notebook 4.6, too slow on TIP's CPU for 28k families)
+- the surprise of a language model as text novelty (notebook 4.6), on a GPU
+- "high similarity to what comes after" (Kelly et al.): it needs later filings, so it can only be a target, not an ingredient
 - closeness to science through *Reliance on Science* instead of raw non-patent citations
 
 ## Outputs
@@ -232,15 +263,20 @@ Each one is to be tried only on validation years inside the training years, so t
   - `present`, `future` (the x-axis), `quadrant`
 - `future_scores_all.csv`: every investable firm with 5+ newest families, `score` on the same scale, `in_quadrant`.
 - `future_scores_evaluation.csv`: each model, baseline and the random ranking on the test years, `best`.
+- `future_scores_horizons.csv`: average precision at H = 3 and H = 5 on the test years with a complete 5-year window.
+- `future_scores_extras.csv`: average precision on the validation years with notebook 50's ingredients, with each extra, and with both.
 - `step4_precision_recall.png`, `step4_importance.png`: figures for the deck and the appendix.
 - Cache (not in git):
   - `step4_families.csv`: one row per family, with its ingredients, `cn_only`, `y02e` and the citations at H = 3 and 5
   - `step4_family_firms.csv`: family → firm, companies only
+  - `step4_abstracts.csv`: one English abstract per family (`tls203`)
+  - `step4_groups.csv`: family → CPC main group (no indexing codes, no section Y)
 
 ## Limitations
 
 - **Citations are a proxy.** The target is technological impact as others see it (lecture: every target is a proxy). Citation habits differ by office, and 77 % of V6 families are filed only in China: the run prints the base rate of CN-only families against the others.
 - **"New to the sector"** is measured against V6 only, with a short history before 2011.
+- **English abstracts.** Text novelty reads only English abstracts. For CN-only families these are translations, and their wording follows the translator as well as the invention. The share without one is printed.
 - **Non-patent citations** are free text: books, standards and papers mixed together (notebook 4.3).
 - **Relative scores.** 100 is the average of the quadrant's firms: adding or removing a firm moves everyone.
 - **State firms.** Smaller state firms whose name shows no group are not caught (Step 3): 8 of the 15 best candidates above.
@@ -254,8 +290,8 @@ On TIP, from `final/`, after Step 3:
 
 ```
 pip install xgboost                       # once: the notebook's boosted trees (else the fallback runs)
-python src/04_future_score.py            # first run: builds the cache from PATSTAT, then scores
-python src/04_future_score.py --build    # rebuild the cache
+python src/04_future_score.py            # first run: builds the caches from PATSTAT, then scores
+python src/04_future_score.py --build    # rebuild the caches
 ```
 
-With the two cache files copied to `outputs/tables/` (and `present_scores.csv`), the same command runs locally.
+A missing cache is fetched on its own: with `step4_families.csv` already there, the first run after this change fetches only the abstracts and CPC groups. With the four cache files copied to `outputs/tables/` (and `present_scores.csv`), the same command runs locally. Without the two extras caches and without PATSTAT, it runs with notebook 50's ingredients only.

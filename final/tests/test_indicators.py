@@ -270,6 +270,31 @@ def test_target_strictly_above_the_threshold_of_its_year():
     assert [fs.role(y) for y in (1999, 2010, 2026)] == ["history", "history", "later"]   # after the newest years
 
 
+def test_hot_subfield_compares_shares_of_the_two_windows_before():
+    """Window 1: group G holds 1 of 4 sector families in 2000 and 2 of 4 in 2001, so a 2002 family in G gets
+    log2(0.5 / 0.25) = 1. A group with no family in the earlier window has no growth (tutorial 1): missing."""
+    py = pd.Series([2000] * 4 + [2001] * 4 + [2002] * 2, index=range(1, 11))
+    groups = pd.DataFrame({"docdb_family_id": [1, 5, 6, 9, 9, 10], "group": ["G", "G", "G", "G", "K", "H"]})
+    h = fs.hot_subfield(groups, py, window=1)
+    assert h[9] == 1 and np.isnan(h[10])
+
+
+def test_text_novelty_against_earlier_abstracts_only():
+    """A copy of an earlier abstract is not novel, a text with only unseen words is; the first year has no prior
+    art (missing); the ingredient is the percentile within the priority year."""
+    topics = ["lithium ion battery cell cathode electrolyte", "flow battery vanadium electrolyte tank pump",
+              "inverter grid converter power control", "thermal storage molten salt heat exchanger",
+              "compressed air storage cavern turbine", "flywheel rotor bearing vacuum energy",
+              "battery management state charge estimation", "supercapacitor electrode carbon porous",
+              "pumped hydro reservoir turbine generator", "hydrogen electrolyser fuel storage tank",
+              "battery container cooling fan module", "grid frequency regulation storage dispatch"]
+    texts = pd.Series(topics + [topics[1], "quantum zebra telescope saxophone"], index=range(1, 15))
+    py = pd.Series([2000] * 12 + [2001, 2001], index=texts.index)
+    t = fs.text_novelty(texts, py, k=1)
+    assert t.text_novelty_raw[13] < 0.05 and t.text_novelty_raw[14] == 1
+    assert t.text_novelty[14] > t.text_novelty[13] and t.text_novelty.iloc[:12].isna().all()
+
+
 def test_firm_aggregations_and_quadrant_labels():
     p = pd.Series([0.9, 0.1, 0.5, 0.4, 0.3], index=[1, 2, 3, 4, 5])
     links = pd.DataFrame({"docdb_family_id": [1, 2, 3, 4, 5], "firm": ["A", "A", "B", "B", "B"]})
@@ -300,6 +325,12 @@ def test_future_score_end_to_end_on_synthetic_data(tmp_path):
     old = feat.index[feat.priority_year < 2023][:30]
     firms = np.where(feat.index.isin(old), "OLD", rng.choice(list("ABCDEF") + ["STATE GRID X"], n))
     fam_firm = pd.DataFrame({"docdb_family_id": feat.index, "firm": firms})
+    words = np.array("battery cell grid inverter storage thermal flow hydrogen pump heat module control".split())
+    pd.DataFrame({"docdb_family_id": feat.index, "appln_abstract": [" ".join(rng.choice(words, 12)) for _ in
+                                                                    range(n)]}).to_csv(tmp_path / "step4_abstracts.csv",
+                                                                                       index=False)
+    pd.DataFrame({"docdb_family_id": feat.index, "group": rng.choice(["H01M10", "H02J3", "F28D20"], n)}).to_csv(
+        tmp_path / "step4_groups.csv", index=False)
     feat.to_csv(tmp_path / "step4_families.csv")
     fam_firm.to_csv(tmp_path / "step4_family_firms.csv", index=False)
     pd.DataFrame({"firm": ["A", "B", "C", "OLD"], "score": [120, 100, 90, 80]}).to_csv(tmp_path / "present.csv",
@@ -316,3 +347,6 @@ def test_future_score_end_to_end_on_synthetic_data(tmp_path):
     ev = pd.read_csv(tmp_path / "future_scores_evaluation.csv", index_col=0)
     assert ev.best.sum() == 1 and "Random ranking" in ev.index and ev.average_precision.between(0, 1).all()
     assert (tmp_path / "step4_precision_recall.png").stat().st_size > 0
+    extras = pd.read_csv(tmp_path / "future_scores_extras.csv", index_col=0)
+    assert {"notebook 50", "+ text_novelty", "+ hot_subfield"} <= set(extras.index)
+    assert set(pd.read_csv(tmp_path / "future_scores_horizons.csv", index_col=0).columns) == {"H = 3", "H = 5"}

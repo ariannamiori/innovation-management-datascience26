@@ -75,8 +75,9 @@ present_score:               # Step 3 · src/03_present_score.py · the reason f
   method: mean               # mean: indicator / its mean (100 = average firm) · rrf: reciprocal rank fusion
 
 future_score:                # Step 4 · src/04_future_score.py · notebook 50 (tutorial 5) · reasons: docs/04_future_score.md
-  output_csv: outputs/tables/future_scores.csv   # the quadrant's firms; _all and _evaluation written next to it
-  cache: outputs/tables/step4_families.csv       # family table built on TIP (step4_family_firms.csv next to it)
+  output_csv: outputs/tables/future_scores.csv   # the quadrant's firms; _all, _evaluation, _horizons, _extras next to it
+  cache: outputs/tables/step4_families.csv       # family table built on TIP (step4_family_firms.csv, step4_abstracts.csv,
+                                                 # step4_groups.csv next to it)
   figures: outputs/figures                       # step4_precision_recall.png, step4_importance.png
   keep_ipr: [PI]               # inventions only, as Step 3
   # --- target (notebook 50, 6.1-6.3)
@@ -87,6 +88,11 @@ future_score:                # Step 4 · src/04_future_score.py · notebook 50 (
   train_years: [2011, 2018]    # the 8 years before test, as in the notebook
   test_years: [2019, 2022]     # the 4 labelled years right before the newest (2022 + 3 = 2025)
   newest_years: [2023, 2025]   # the last 3 priority years published; 2026 is mostly unpublished
+  # --- two extra ingredients from the kickoff (docs: kept only if they help on the validation years)
+  extras: [text_novelty, hot_subfield]   # Kelly et al. (2021) text novelty; early filing in hot subfields
+  validation_years: [2017, 2018]   # the last 2 train years: the extras are judged here, never on the test years
+  text_neighbours: 5           # text novelty = 1 - mean similarity to the 5 most similar earlier abstracts
+  hot_window: 5                # hot subfield: growth of a CPC group between two 5-year windows (tutorial 1, 5.3)
   # --- from families to firms (notebook 50, sections 5 and 7)
   aggregation: top3            # mean, sum, top_decile, max or top3 of the predicted probabilities
   min_newest_families: 5       # lecture: about 5 new families before a firm's share means anything (all-firms table)
