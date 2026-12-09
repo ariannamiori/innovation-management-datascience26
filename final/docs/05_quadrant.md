@@ -40,19 +40,20 @@ The method is Gartner's Magic Quadrant with patent indicators in place of analys
 | Cut (`split`) | median of the 14 firms | notebook 8 | same | with relative scores, 100 is the average firm and the average is pulled by extremes (Gotion 32, CATL 204): the median puts half the firms on each side. `average` is in the config |
 | Firms | the 14 of Steps 3 and 4 | notebook: the same firms on both axes | same | Step 5 stops if the two steps do not score the same firms |
 | First advice | target = Visionary not large; partner = Challenger or large Visionary | notebook 8.1 | same | Leaders and Niche players get none: notebook 8.1 gives none, and Step 6 argues each case |
-| Large groups (`large_groups`) | Step 3's 10 incumbents; CATL, Delta, Sungrow | notebook: `LARGE`, the groups too large for the client to buy | same rule, our firms | see below |
+| Large groups (`large_groups`) | Step 3's 10 incumbents; CATL, Delta (worth more than Enel) | notebook: `LARGE`, the groups too large for the client to buy | same rule, our firms | see below |
 | Bubble size | families 2010–2025, inventions, companies | kickoff: "bubble size = number of families"; notebook: no bubbles | added | 2010 is the start of Step 3's window, 2025 the last newest year of Step 4: the period both axes read. Step 3's window alone would make the Visionaries tiny (CATL 3 families in 2010–18, 172 in 2010–25) |
 | Few patents (hatched) | 1–4 newest families, or fewer than 10 families in Step 3's window | lecture: about 5 new families; Step 3 `min_families` 10 | same thresholds | General Electric's future score rests on 1 family, Gotion's present score on 1. A firm with 0 newest families is not hatched: it stopped filing, which is known |
 | Stability | 9 × 6 settings | – | added | the quadrant inherits the uncertainty of both scores: a firm that changes quadrant in half the settings is not a firm to build a recommendation on. A median cut needs only the order, so Step 3's robustness ranks are enough |
 | Client | Enel not drawn | notebook: the client is on the quadrant | differs | Enel has 6 families in V6 (Enel X North America 4, Enel Produzione 1, Enel Ingegneria e Ricerca 1): too few to score |
 | Recommended firm (`recommendation.firm`) | orange ring and star | kickoff: "orange = recommended firm" | same | set in Step 6; orange fill stays the notebook's colour for acquisition targets |
 
-**Large groups.** Notebook 50 calls a firm large when the client could not buy it. For Enel, which was worth about USD 110 bn in mid-2026:
+**Large groups.** Notebook 50 calls a firm large when the client could not buy it. Our rule: a firm worth more than Enel itself (about USD 110 bn in mid-2026). A firm a third of Enel's size is a large deal but a possible one: Enel bought Endesa for about EUR 40 bn in 2007.
 - **The 10 incumbents of Step 3** are conglomerates with a storage business. Sanyo belongs to Panasonic, and LSIS to LS Group.
 - **CATL** is worth about USD 250 bn, more than Enel.
 - **Delta Electronics** is worth about USD 130 bn.
-- **Sungrow** is worth about USD 32 bn, nearly a third of Enel, and is a listed Chinese national champion.
-- **Gotion is not large:** about CNY 70 bn (roughly USD 10 bn). Volkswagen is its largest shareholder, with about a fifth after selling 5.3 % in 2026 (Step 6).
+- **Sungrow is not large:** about USD 32 bn, a third of Enel.
+- **Gotion is not large:** about CNY 70 bn (roughly USD 10 bn). Volkswagen is its largest shareholder, with about a fifth after selling 5.3 % in 2026.
+- **Size is not the only hurdle.** Both are listed in Shenzhen: a foreign takeover needs Chinese approval, and Volkswagen's stake in Gotion shows that a large minority stake is the realistic form. Step 6 weighs this.
 
 Sources (market values change daily; the order of magnitude is what matters):
 - [Enel](https://companiesmarketcap.com/enel/marketcap/)
@@ -75,7 +76,7 @@ Steps 3 (run 7) and 4 (run 4), cut at the medians (present 105.7, future 94.1). 
 | Challenger | NEC | 109 | 0 | 77 | partner? | 67 % | Niche player |
 | Challenger | LSIS | 107 | 0 | 77 | partner? | 67 % | Niche player |
 | Visionary | CATL | 80 | 204 | 172 | partner? (large) | 89 % | Leader |
-| Visionary | Sungrow | 96 | 182 | 197 | partner? (large) | 67 % | Leader |
+| Visionary | Sungrow | 96 | 182 | 197 | **acquisition target?** | 67 % | Leader |
 | Visionary | Gotion (Hefei Guoxuan) | 32 | 180 | 30 | **acquisition target?** | 100 % | |
 | Visionary | Siemens | 91 | 98 | 115 | partner? (large) | 83 % | Niche player |
 | Niche player | Hitachi | 105 | 90 | 115 | | 46 % | Challenger |
@@ -87,10 +88,11 @@ Steps 3 (run 7) and 4 (run 4), cut at the medians (present 105.7, future 94.1). 
   - The private Chinese firms are on the right: CATL, Sungrow, Gotion. They were small then and lead the newest filings now.
 - **The Visionaries are the story of the sector.**
   - CATL and Sungrow have the largest portfolios of 2010–2025 (172 and 197 families), almost all filed since 2019.
-  - Both are too large for Enel to buy. In 2 of 3 settings or more they stay Visionaries, otherwise they become Leaders.
-- **Gotion is the only acquisition target, and the most stable firm on the quadrant.** It is a Visionary in all 54 settings.
-  - Its present score rests on 1 family in 2010–18 (hatched).
-  - Its future score rests on 27 newest families.
+  - In 2 of 3 settings or more they stay Visionaries, otherwise they become Leaders.
+  - CATL is too large for Enel to buy (partner?).
+- **Two acquisition targets: Sungrow and Gotion.**
+  - **Sungrow** has the stronger evidence: 197 families and 90 newest ones, neither axis hatched. It is a Visionary in 67 % of the settings, a Leader otherwise.
+  - **Gotion** is the most stable firm on the quadrant, a Visionary in all 54 settings. But its present score rests on 1 family in 2010–18 (hatched), and its future score on 27 newest families.
 - **Fragile positions:**
   - **Hitachi** (46 %) sits on the present median.
   - **Toshiba** (50 %) and **Delta** (56 %) change quadrant in about half the settings.
@@ -114,7 +116,7 @@ Steps 3 (run 7) and 4 (run 4), cut at the medians (present 105.7, future 94.1). 
 
 - **A median cut always fills the quadrants.** Half the firms are above each line by construction. Positions say "better than the other firms scored", not "good".
 - **The firms are a selection.** The 14 are Step 3's 10 largest and the private Step 4 candidates with families in 2010–18. Wanbang, Ginlong and Anhui Yousai have strong newest filings but no family before 2019, so they cannot be placed.
-- **Large or not is a judgement.** It is based on market value in 2026, not on patents. A different cut would turn Sungrow into a target.
+- **Large or not is a judgement.** It is based on market value in 2026, not on patents. With "a third of Enel is too large", Sungrow would be a partner instead.
 - **Few patents.** Hatched positions rest on 1–4 families on one axis.
 
 ## How to run
