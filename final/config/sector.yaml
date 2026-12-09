@@ -29,7 +29,10 @@ competition:                 # Step 2 (shortlist rule, also used by Step 3 while
 
 investable:                  # Steps 3-5: only firms Enel can buy or partner with (lecturer): no state firms, no universities
   sector: COMPANY            # psn_sector must be exactly COMPANY
-  state_words: [STATE GRID, POWER GRID, POWER SUPPLY BUREAU, ELECTRIC POWER RESEARCH]   # in a firm label = state firm
+  state_words: [STATE GRID, POWER GRID, POWER SUPPLY BUREAU, ELECTRIC POWER RESEARCH,   # in a firm label = state firm
+                THREE GORGES, STATE POWER INVESTMENT, "SPIC ", POWERCHINA, CHINA ENERGY ENGINEERING,
+                CHINAENERGY ENGINEERING, "CEEC ", CHINA POWER ENGINEERING CONSULTING, CHINA GENERAL NUCLEAR, "CGN "]
+                # 2nd-3rd lines: central SOE groups (generators, engineering, nuclear), only their own firms in V6
   state_firms:               # state groups whose name does not show it: firm -> owner
     NARI: State Grid subsidiary
     XUJI: China Electrical Equipment Group (central SOE)
@@ -38,7 +41,7 @@ investable:                  # Steps 3-5: only firms Enel can buy or partner wit
     GLOBAL ENERGY INTERCONNECTION: State Grid research institute
     SHANGHAI MUNICIPAL ELECTRIC POWER: State Grid Shanghai
     KOREA ELECTRIC POWER: KEPCO, majority owned by the Korean state
-    POWERCHINA BEIJING ENGINEERING: Power Construction Corporation of China (central SOE)
+    XIAN THERMAL POWER RESEARCH INSTITUTE: China Huaneng Group (central SOE)
 
 present_score:               # Step 3 · src/03_present_score.py · the reason for every value: docs/03_present_score.md
   firms_csv: config/firms_to_score.csv   # the quadrant's firms (Steps 3-5); missing until Step 4 is redone on V6
@@ -52,38 +55,28 @@ present_score:               # Step 3 · src/03_present_score.py · the reason f
   weights: {volume: 0.25, influence: 0.25, success: 0.25, globalization: 0.25}   # equal
   method: mean               # mean: indicator / its mean (100 = average firm) · rrf: reciprocal rank fusion
 
-future_score:                # Step 4 · src/04_future_score.py · every choice explained in docs/04_future_score.md
-  output_csv: outputs/tables/future_scores.csv   # shortlist scores; _all, _robustness, _backtest(_firms) written next to it
-  figure: outputs/figures/step4_backtest.png
-  publication_years: 2              # score the families first published in the last N years of the data ("last 1-2 years")
-  data_cutoff: null                 # last publication year of the PATSTAT edition; null = the latest year found in the data
-  completeness_lag: 3               # priority years after cutoff - lag are truncated (= cutoff 2026 - years.last_complete 2023)
-  keep_ipr: [PI]                    # inventions only, as in Step 3
-  # --- ingredients (each one a percentile among the families scored together, then a weighted mean)
-  weights: learned                  # learned = non-negative least squares on the back-test's tuning years (below);
-                                    # or fixed, e.g. {originality: 1, recombination: 1, hot_subfield: 1, text_novelty: 1,
-                                    #                 family_size: 1, cpc_groups: 1}
-  cpc_level: group                 # CPC level for recombination and hot subfields: group (H01M10) or subclass (H01M)
-  min_cited: 2                      # originality needs at least N cited families (else missing -> neutral)
-  hot_window: 3                     # growth of a CPC group: last N complete years vs the N before, minus the sector's growth
-  min_group_families: 3             # groups with fewer families in the 2N years are too noisy to call hot
-  text_encoder: tfidf               # tfidf (transparent, Kelly et al. 2021) or a sentence-transformers model,
-                                    # e.g. graziasveva93/sbert-adapt-ub (tutorial 2); null = skip text novelty
-  text_lookback: 5                  # prior art = sector families with priority in the N years before the focal one
-  text_top_k: 5                     # novelty = 1 - mean similarity to the k closest prior families
-  # --- from families to firms
-  min_recent_families: 3            # a firm needs N recent families to be scored (all-firms table and back-test)
-  shrinkage: 3                      # firm quality pulled towards 100 as if it had N extra average families
-  momentum_weight: 0                # firm score = (1 - w) x quality + w x 100 x momentum; 0: in the back-test momentum
-                                    # ANTI-predicted later filings (rho -0.39, 51 firm-years), so it is reported only
-  inactive_gap: 5                  # a firm with no recent family is placed N points below the lowest active firm
-  momentum_past_years: 4            # momentum = recent filing rate / rate of the N years before, relative to the sector
-  momentum_cap: 3                   # a newcomer's momentum is capped (0 past families would make it infinite)
-  # --- back-test (kickoff: "prove it works"): each family scored with the data up to its own publication year T
-  backtest_years: [2014, 2020]      # T = first publication year of the families back-tested (2020 + 5 = last citation year)
-  tune_last_year: 2017              # weights learned on T <= 2017, judged on T = 2018-2020 only (no overfitting)
-  backtest_outcome_years: 5         # outcomes over T+1..T+5: forward citations, new offices, grant; firms: later filings
-  bootstrap: 500                    # resamples for the confidence intervals of the correlations
+future_score:                # Step 4 · src/04_future_score.py · notebook 50 (tutorial 5) · reasons: docs/04_future_score.md
+  output_csv: outputs/tables/future_scores.csv   # the quadrant's firms; _all and _evaluation written next to it
+  cache: outputs/tables/step4_families.csv       # family table built on TIP (step4_family_firms.csv next to it)
+  figures: outputs/figures                       # step4_precision_recall.png, step4_quadrant.png
+  keep_ipr: [PI]               # inventions only, as Step 3
+  # --- target (notebook 50, 6.1-6.3)
+  horizon: 3                   # H: forward citations within H years of the priority year (3 or 5 are in the cache)
+  last_citation_year: 2025     # last year of citations in the PATSTAT edition: labelled if priority + H <= 2025
+  top_share: 0.20              # y = 1 if strictly above the 80th percentile of its priority year (and > 0)
+  # --- groups by priority year (notebook 50, 6.2); 2020-2022 = "recent": labelled, used only to retrain at the end
+  train_years: [2008, 2015]    # earlier years = history (CPC pairs seen before)
+  validation_years: [2014, 2015]   # inside the training years: the extra ingredients are judged here, not on test
+  test_years: [2016, 2019]
+  newest_years: [2023, 2025]   # notebook: the last 3 priority years published; 2026 is mostly unpublished
+  # --- from families to firms (notebook 50, sections 5 and 7)
+  aggregation: top3            # mean, sum, top_decile, max or top3 of the predicted probabilities
+  min_newest_families: 5       # lecture: about 5 new families before a firm's share means anything (all-firms table)
+  rule_weights: {novelty: 0.2, far_novelty: 0.2, growth: 0.2, originality: 0.2, science: 0.2}   # equal
+  future: prediction-based     # the x-axis: prediction-based (notebook 50 default) or rule-based
+  large_groups: [PANASONIC, SAMSUNG SDI, GENERAL ELECTRIC, TOSHIBA, NEC, HITACHI, LSIS, KYOCERA, SIEMENS, SANYO ELECTRIC]
+                               # too large for Enel to buy: a Visionary among them is a partner (notebook 50, LARGE)
+  bootstrap: 1000              # resamples for the interval of the gain over the best baseline
 
 quadrant:                    # (not used yet: Step 5)
   split: median              # where the axes are cut: median of the scored firms (or 100 = average)
