@@ -10,7 +10,7 @@ The method is Gartner's Magic Quadrant with patent indicators in place of analys
 
 ## How it works
 
-1. **Firms.** The 14 firms scored by both Steps 3 and 4: Step 3's 10 largest and 4 private firms added from Step 4's candidates.
+1. **Firms.** The firms scored by both Steps 3 and 4: Step 3's 10 largest and the private firms added from Step 4's candidates.
 2. **Quadrants.** Both axes are cut at the median of the firms:
    - **Leader:** above both lines.
    - **Challenger:** above on present only.
@@ -40,17 +40,19 @@ The method is Gartner's Magic Quadrant with patent indicators in place of analys
 | Cut (`split`) | median of the 14 firms | notebook 8 | same | with relative scores, 100 is the average firm and the average is pulled by extremes (Gotion 32, CATL 192): the median puts half the firms on each side. `average` is in the config |
 | Firms | the 14 of Steps 3 and 4 | notebook: the same firms on both axes | same | Step 5 stops if the two steps do not score the same firms |
 | First advice | target = Visionary not large; partner = Challenger or large Visionary | notebook 8.1 | same | Leaders and Niche players get none: notebook 8.1 gives none, and Step 6 argues each case |
-| Large groups (`large_groups`) | Step 3's 10 incumbents; CATL, Delta (worth more than Enel) | notebook: `LARGE`, the groups too large for the client to buy | same rule, our firms | see below |
+| Large groups (`large_groups`) | Step 3's 10 incumbents; CATL, Delta, Midea, Huawei (worth more than half of Enel) | notebook: `LARGE`, the groups too large for the client to buy | same rule, our firms | see below |
 | Bubble size | families 2010–2025, inventions, companies | kickoff: "bubble size = number of families"; notebook: no bubbles | added | 2010 is the start of Step 3's window, 2025 the last newest year of Step 4: the period both axes read. Step 3's window alone would make the Visionaries tiny (CATL 3 families in 2010–18, 172 in 2010–25) |
 | Few patents (hatched) | 1–4 newest families, or fewer than 10 families in Step 3's window | lecture: about 5 new families; Step 3 `min_families` 10 | same thresholds | General Electric's future score rests on 1 family, Gotion's present score on 1. A firm with 0 newest families is not hatched: it stopped filing, which is known |
 | Stability | 9 × 6 settings | – | added | the quadrant inherits the uncertainty of both scores: a firm that changes quadrant in half the settings is not a firm to build a recommendation on. A median cut needs only the order, so Step 3's robustness ranks are enough |
 | Client | Enel not drawn | notebook: the client is on the quadrant | differs | Enel has 6 families in V6 (Enel X North America 4, Enel Produzione 1, Enel Ingegneria e Ricerca 1): too few to score |
 | Recommended firm (`recommendation.firm`) | orange ring and star | kickoff: "orange = recommended firm" | same | set in Step 6; orange fill stays the notebook's colour for acquisition targets |
 
-**Large groups.** Notebook 50 calls a firm large when the client could not buy it. Our rule: a firm worth more than Enel itself (about USD 110 bn in mid-2026). A firm a third of Enel's size is a large deal but a possible one: Enel bought Endesa for about EUR 40 bn in 2007.
+**Large groups.** Notebook 50 calls a firm large when the client could not buy it. Our rule: a firm worth more than half of Enel (about USD 110 bn in mid-2026). Buying a firm close to your own size is a merger, not a takeover. A firm a third of Enel's size is a large deal but a possible one: Enel bought Endesa for about EUR 40 bn in 2007.
 - **The 10 incumbents of Step 3** are conglomerates with a storage business. Sanyo belongs to Panasonic, and LSIS to LS Group.
 - **CATL** is worth about USD 250 bn, more than Enel.
 - **Delta Electronics** is worth about USD 130 bn.
+- **Midea** is worth about USD 90–97 bn, close to Enel.
+- **Huawei** is not listed and is owned by its employees; its revenue alone is about USD 120 bn a year.
 - **Sungrow is not large:** about USD 32 bn, a third of Enel.
 - **Gotion is not large:** about CNY 70 bn (roughly USD 10 bn). Volkswagen is its largest shareholder, with about a fifth after selling 5.3 % in 2026.
 - **Size is not the only hurdle.** Both are listed in Shenzhen: a foreign takeover needs Chinese approval, and Volkswagen's stake in Gotion shows that a large minority stake is the realistic form. Step 6 weighs this.
@@ -59,6 +61,7 @@ Sources (market values change daily; the order of magnitude is what matters):
 - [Enel](https://companiesmarketcap.com/enel/marketcap/)
 - [CATL](https://carnewschina.com/2026/04/16/catls-market-cap-exceeds-2-trillion-yuan-290-billion-usd-hits-record-high/) and [CATL later in 2026](https://companiesmarketcap.com/catl/marketcap/)
 - [Delta Electronics](https://companiesmarketcap.com/delta-electronics/marketcap/)
+- [Midea](https://companiesmarketcap.com/midea/marketcap/)
 - [Sungrow](https://companiesmarketcap.com/sungrow-power-supply/marketcap/)
 - [Gotion](https://stockanalysis.com/quote/she/002074/market-cap/) and [Volkswagen's stake](https://live.euronext.com/en/financial-news/volkswagen-gotion-deepen-battery-ties-europe-vw-sells-53-stake)
 

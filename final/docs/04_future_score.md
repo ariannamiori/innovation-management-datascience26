@@ -255,7 +255,8 @@ The 15 best investable firms outside the quadrant in run 1 (`future_scores_all.c
   - Step 3 can score CATL, Sungrow, Gotion and Delta: they have families in its window 2010–18 (3, 18, 1 and 4).
   - Wanbang, Ginlong and Anhui Yousai filed nothing before 2019. Step 3 prints them as not scored, and they stay in `future_scores_all.csv` only.
   - Next in line are Midea and Huawei (231 and 226): not added.
-- **Small enough to buy:** not checked yet.
+- **Small enough to buy:** Step 5 (`quadrant.large_groups`).
+- **The final model (run 5) changes the 15 best.** Two private firms Step 3 can score enter: Huawei (164, 9 families in 2010–18) and Midea (161, 1 family). Both join the shortlist. Four state firms enter too and are added to `investable.state_firms`: SPIC Huanghe Hydropower, Beijing Smartchip (State Grid), Inner Mongolia Power and Guodian United Power (CHN Energy).
 
 **The quadrant's firms (run 5), top 3, 100 = average firm of the quadrant.**
 
