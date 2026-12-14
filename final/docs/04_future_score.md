@@ -30,7 +30,7 @@ The future score asks which firms file today the inventions that will matter tom
 | Originality | `originality` | prior art from many fields: 1 − Σ s² over the cited patents' CPC subclasses | Trajtenberg, Henderson & Jaffe (1997) |
 | Recombination | `new_pair`, `new_pair_far` | a pair of CPC main groups never seen before in the sector (across two CPC sections) | Fleming (2001), Verhoeven et al. (2016) |
 | Breadth | `n_groups`, `n_subclasses` | the invention spans many technologies | Lerner (1994) |
-| *Extra:* text novelty | `text_novelty` | the abstract is unlike the sector's earlier abstracts: 1 − mean TF-IDF cosine similarity to the 5 most similar earlier ones, word weights learnt on earlier abstracts only, as a percentile within the priority year | kickoff; Kelly, Papanikolaou, Seru & Taddy (2021) |
+| *Extra:* text novelty | `text_novelty` | the abstract is unlike the sector's earlier abstracts: 1 − mean TF-IDF cosine similarity to the 5 most similar earlier ones, over words and word pairs (the 15,000 most frequent), weights learnt on earlier abstracts only, as a percentile within the priority year | kickoff; Kelly, Papanikolaou, Seru & Taddy (2021) |
 | *Extra:* hot subfield | `hot_subfield` | the family enters a CPC group whose share of the sector grew in the 5 years before its priority year, against the 5 years before those (log2 of the ratio, its fastest group) | kickoff ("early filing in hot subfields"); tutorial 1, 5.3 |
 
 ## Every choice, and why
@@ -58,7 +58,7 @@ The future score asks which firms file today the inventions that will matter tom
 | Horizon check | the same models with H = 5, on the test years with a complete 5-year window (2019–2020) | kickoff: "5-year later activity" | added | the kickoff measures what happened 5 years after T, notebook 50 uses 3. H = 3 stays the target: it labels all 4 test years (7,343 families, against 2,624 at H = 5). The check shows the result does not depend on it |
 | Extra ingredients (`extras`) | text novelty, hot subfield | kickoff: "text-based novelty", "early filing in hot subfields" | added | the kickoff's forward-looking signals that notebook 50 leaves out. Generality is not added: it needs forward citations, which recent filings do not have (kickoff) |
 | Judging the extras (`validation_years`) | kept if they raise the mean average precision of the logistic regression and the boosted trees on 2017–2018, the models learning on 2011–2016 | earlier version of this step (`66ba006`) | – | the test years are used once, for the final comparison: the claim "the extras help" is not tuned on them |
-| Text novelty method (`text_neighbours`) | TF-IDF, 5 nearest earlier abstracts, percentile within the year | notebook 4.6: surprise of a language model, on examples only | differs | the language model needs about a second per abstract on TIP's CPU: 26k abstracts would take hours. TF-IDF similarity is the kickoff's own source (Kelly et al.). Only earlier abstracts, and word weights learnt on them only: no leakage. The prior art grows about 20 times over the years, so the raw value falls with the year (printed): the percentile within the year removes that |
+| Text novelty method (`text_neighbours`, `text_ngrams`, `text_max_features`) | TF-IDF over words and word pairs, 15,000 terms, 5 nearest earlier abstracts, percentile within the year | notebook 4.6: surprise of a language model, on examples only | differs | the language model needs about a second per abstract on TIP's CPU: 26k abstracts would take hours. TF-IDF similarity is the kickoff's own source (Kelly et al., single words). Word pairs with a 15,000-term cap were the best of 4 variants on the validation years (text check below). Only earlier abstracts, and word weights learnt on them only: no leakage. The prior art grows about 20 times over the years, so the raw value falls with the year (printed): the percentile within the year removes that |
 | Text: missing | the middle of its year (0.5) | – | – | no English abstract in PATSTAT (`tls203`), or fewer than 50 earlier abstracts. The share is printed |
 | Hot subfield method (`hot_window`) | shares of the sector, two 5-year windows before the priority year | tutorial 1, 5.3: growth of a CPC group between two 5-year periods | same idea | only earlier years count (known at filing). Shares instead of counts, because the sector itself grows about 20 times: with counts every group would look hot. Missing (no family in the earlier window, growth undefined as in tutorial 1) = 0, no growth |
 | Baselines | family size at publication, originality alone, random; with the extras' caches also text novelty alone and hot subfield alone | notebook 6.6 | same | if the best model does not beat them, the run warns. Notebook: then use the baseline |
@@ -150,6 +150,21 @@ The family and model results are the same in both runs.
   - Text novelty changes the average precision by less than 0.001.
   - Hot subfield lowers it. It also drifts: its mean is 0.45 in train and 1.18 in the newest years, because the CPC groups of storage grew fastest after 2018.
   - The final model has notebook 50's 12 ingredients. The test years were not used for this decision.
+
+**Text check (`--text-check`, validation years 2017–2018).** A teammate built text novelty from words and word pairs (like "battery pack"), with the 15,000 most frequent terms. The check compares the 2×2, judged as above:
+
+| Text novelty from | Logistic regression | Boosted trees | Mean | Alone |
+|---|---|---|---|---|
+| notebook 50, no text | 0.297 | 0.272 | 0.284 | |
+| words (Kelly et al., run 3) | 0.298 | 0.271 | 0.284 | 0.177 |
+| words, 15,000 terms | 0.298 | 0.271 | 0.284 | 0.177 |
+| words + pairs | 0.303 | 0.265 | 0.284 | 0.161 |
+| **words + pairs, 15,000 terms** | 0.303 | 0.286 | **0.294** | 0.160 |
+
+- **Words + pairs with the cap is the only variant that raises the mean** (+0.010), so it is the text method from now on (`text_ngrams`, `text_max_features`). By the rule above it is kept as an ingredient.
+- **The cap matters only with pairs.** Single words stay under 15,000 terms in these years, so the cap changes nothing for them.
+- **The gain is small and comes from the boosted trees** (+0.014); the logistic regression gains +0.006. Four variants were tried on the same years, so part of it may be luck. The test years, unseen by this choice, decide whether the models with text novelty beat those without.
+- **Alone, text novelty is no better than random** (0.160–0.177, base rate 0.175): it helps only together with the other ingredients.
 - **Used alone, as baselines on the test years (run 4):**
 
 | Literature indicator alone | Average precision | ROC AUC | Lift |

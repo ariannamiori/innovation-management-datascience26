@@ -92,6 +92,8 @@ future_score:                # Step 4 · src/04_future_score.py · notebook 50 (
   extras: [text_novelty, hot_subfield]   # Kelly et al. (2021) text novelty; early filing in hot subfields
   validation_years: [2017, 2018]   # the last 2 train years: the extras are judged here, never on the test years
   text_neighbours: 5           # text novelty = 1 - mean similarity to the 5 most similar earlier abstracts
+  text_ngrams: [1, 2]          # words and word pairs, the 15,000 most frequent: the best of 4 variants on the
+  text_max_features: 15000     #   validation years (--text-check, docs); Kelly et al.: words [1, 1], no cap
   hot_window: 5                # hot subfield: growth of a CPC group between two 5-year windows (tutorial 1, 5.3)
   # --- from families to firms (notebook 50, sections 5 and 7)
   aggregation: top3            # mean, sum, top_decile, max or top3 of the predicted probabilities

@@ -8,6 +8,4 @@ cleanco
 matplotlib
 scikit-learn
 xgboost              # Step 4 boosted trees (notebook 50); without it HistGradientBoosting is used
-scipy
-sentence-transformers
 pytest

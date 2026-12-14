@@ -76,7 +76,8 @@ def build_config(path: str | Path = CONFIG_PATH) -> dict:
         state_words=inv["state_words"], state_firms=inv["state_firms"] or {},
         **{k: f[k] for k in ["keep_ipr", "horizon", "last_citation_year", "top_share", "train_years", "test_years",
                              "newest_years", "aggregation", "min_newest_families", "rule_weights", "future",
-                             "extras", "validation_years", "text_neighbours", "hot_window"]},
+                             "extras", "validation_years", "text_neighbours", "text_ngrams", "text_max_features",
+                             "hot_window"]},
     )
 
 
@@ -312,8 +313,9 @@ def text_novelty(abstracts: pd.Series, priority_year: pd.Series, k: int = 5, ngr
     1 - mean cosine similarity to the k most similar earlier abstracts. The prior art grows about 20 times over the
     period, so the raw value falls with the year: the ingredient is its percentile within the priority year
     (0 = the least novel of its year, 1 = the most). Missing without an English abstract or with fewer than 10 k
-    earlier abstracts. Single words, no cap on the vocabulary (Kelly et al.); `ngrams` and `max_features` are for
-    --text-check, `last_year` stops early (the check needs only the years up to the validation years)."""
+    earlier abstracts. The terms: `ngrams` (1, 1) = single words, as Kelly et al.; (1, 2) adds word pairs.
+    `max_features` keeps the most frequent terms. The run uses the config's (chosen with --text-check, docs);
+    `last_year` stops early (the check needs only the years up to the validation years)."""
     from sklearn.feature_extraction.text import TfidfVectorizer
     years = priority_year.reindex(abstracts.index).dropna().astype(int)
     texts = abstracts.loc[years.index].astype(str)
@@ -418,7 +420,8 @@ def add_extras(feat: pd.DataFrame, cfg=CONFIG, build: bool = False) -> tuple[pd.
         print(f"Cache written: {text_path}, {group_path}")
     abstracts = pd.read_csv(text_path).set_index("docdb_family_id").appln_abstract
     groups = pd.read_csv(group_path)
-    feat = feat.join(text_novelty(abstracts, feat.priority_year, cfg["text_neighbours"]))
+    feat = feat.join(text_novelty(abstracts, feat.priority_year, cfg["text_neighbours"], cfg["text_ngrams"],
+                                  cfg["text_max_features"]))
     feat["hot_subfield"] = hot_subfield(groups, feat.priority_year, cfg["hot_window"])
     role_of = feat.priority_year.map(lambda y: role(y, cfg))
     print("\nExtra ingredients (kickoff), share of families where they are defined, and mean:")
