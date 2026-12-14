@@ -54,6 +54,7 @@ The method is Gartner's Magic Quadrant with patent indicators in place of analys
 - **Midea** is worth about USD 90–97 bn, close to Enel.
 - **Huawei** is not listed and is owned by its employees; its revenue alone is about USD 120 bn a year.
 - **Sungrow is not large:** about USD 32 bn, a third of Enel.
+- **Goldwind is not large:** about USD 10–15 bn (the group; Beijing Goldwind is its subsidiary in V6).
 - **Gotion is not large:** about CNY 70 bn (roughly USD 10 bn). Volkswagen is its largest shareholder, with about a fifth after selling 5.3 % in 2026.
 - **Size is not the only hurdle.** Both are listed in Shenzhen: a foreign takeover needs Chinese approval, and Volkswagen's stake in Gotion shows that a large minority stake is the realistic form. Step 6 weighs this.
 

@@ -257,6 +257,7 @@ The 15 best investable firms outside the quadrant in run 1 (`future_scores_all.c
   - Next in line are Midea and Huawei (231 and 226): not added.
 - **Small enough to buy:** Step 5 (`quadrant.large_groups`).
 - **The final model (run 5) changes the 15 best.** Two private firms Step 3 can score enter: Huawei (164, 9 families in 2010–18) and Midea (161, 1 family). Both join the shortlist. Four state firms enter too and are added to `investable.state_firms`: SPIC Huanghe Hydropower, Beijing Smartchip (State Grid), Inner Mongolia Power and Guodian United Power (CHN Energy).
+- **Run 7, with the four state firms out:** Goldwind (Beijing Goldwind, 6 newest families, 1 in 2010–18) becomes 15th and joins the shortlist. It has no controlling shareholder: Xinjiang Wind Power and Three Gorges, both state-owned, hold about 20 % together. China XD (2 firms), CSG EHV (China Southern Power Grid) and Hubei Fangyuan (co-filed 10 of 10 with State Grid) appear just below and are added to `state_firms`. The order of the firms is fixed by their top 3, so adding firms to the quadrant does not change who is in the 15 best: the list is final. Next in line is NIO (16th).
 
 **The quadrant's firms (run 5), top 3, 100 = average firm of the quadrant.**
 
