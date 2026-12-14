@@ -61,6 +61,11 @@ investable:                  # Steps 3-5: only firms Enel can buy or partner wit
     CRRC ZHUZHOU: CRRC (central SOE)
     CHINASALT JINTAN: China National Salt Industry (central SOE)
     BEIJING KEDONG ELECTRIC POWER CONTROL SYSTEM: NARI group, State Grid
+    # added 2026-12-14: state firms in the 15 best of Step 4's final model (run 5)
+    HUANGHE HYDROPOWER DEVELOPMENT: SPIC Huanghe, State Power Investment Corporation (central SOE)
+    BEIJING SMARTCHIP MICROELECTRONICS TECHNOLOGY: wholly owned by State Grid
+    INNER MONGOLIA POWER: Inner Mongolia Power Group (regional state)
+    GUODIAN UNITED POWER TECHNOLOGY: China Guodian, now CHN Energy (central SOE)
 
 present_score:               # Step 3 · src/03_present_score.py · the reason for every value: docs/03_present_score.md
   firms_csv: config/firms_to_score.csv   # the quadrant's firms (Steps 3-5): the 10 largest + Step 4's private candidates
