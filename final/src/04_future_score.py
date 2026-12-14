@@ -304,23 +304,28 @@ def hot_subfield(groups: pd.DataFrame, priority_year: pd.Series, window: int = 5
     return m.groupby("docdb_family_id").growth.max().reindex(priority_year.index).rename("hot_subfield")
 
 
-def text_novelty(abstracts: pd.Series, priority_year: pd.Series, k: int = 5) -> pd.DataFrame:
+def text_novelty(abstracts: pd.Series, priority_year: pd.Series, k: int = 5, ngrams: tuple = (1, 1),
+                 max_features: int | None = None, last_year: int | None = None) -> pd.DataFrame:
     """Kickoff, text-based novelty (Kelly et al. 2021): low similarity to prior art. Each abstract against the
     abstracts of the sector's earlier priority years: TF-IDF vectors, with the word weights (IDF) learnt only on
     the earlier abstracts, as Kelly et al.'s backward IDF, so nothing from later years leaks in. Raw novelty =
     1 - mean cosine similarity to the k most similar earlier abstracts. The prior art grows about 20 times over the
     period, so the raw value falls with the year: the ingredient is its percentile within the priority year
     (0 = the least novel of its year, 1 = the most). Missing without an English abstract or with fewer than 10 k
-    earlier abstracts."""
+    earlier abstracts. Single words, no cap on the vocabulary (Kelly et al.); `ngrams` and `max_features` are for
+    --text-check, `last_year` stops early (the check needs only the years up to the validation years)."""
     from sklearn.feature_extraction.text import TfidfVectorizer
     years = priority_year.reindex(abstracts.index).dropna().astype(int)
     texts = abstracts.loc[years.index].astype(str)
     raw = {}
     for y in sorted(years.unique()):
+        if last_year is not None and y > last_year:
+            break
         prior, now = texts[years < y], texts[years == y]
         if len(prior) < 10 * k:
             continue
-        vec = TfidfVectorizer(stop_words="english", sublinear_tf=True, min_df=2).fit(prior)
+        vec = TfidfVectorizer(stop_words="english", sublinear_tf=True, min_df=2, ngram_range=tuple(ngrams),
+                              max_features=max_features).fit(prior)
         P, N = vec.transform(prior).T.tocsr(), vec.transform(now)
         for i in range(0, N.shape[0], 500):
             sim = (N[i:i + 500] @ P).toarray()
@@ -532,16 +537,12 @@ def importance(logit, X: pd.DataFrame) -> pd.DataFrame:
                          "coef_per_sd": clf.coef_[0]}, index=X.columns).sort_values("mean_abs_shap", ascending=False)
 
 
-def extras_check(feat: pd.DataFrame, extras: list[str], cfg=CONFIG) -> tuple[list[str], pd.DataFrame]:
-    """Is an extra ingredient worth adding? Judged on the validation years (the last train years), with the models
-    learning on the train years before them, so the test years stay unseen. An extra is kept if it raises the
-    average precision of the logistic regression and the boosted trees, on average."""
-    if not extras:
-        return [], pd.DataFrame()
+def validation_ap(feat: pd.DataFrame, sets: dict, cfg=CONFIG) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Average precision on the validation years of the logistic regression and the boosted trees, learning on the
+    train years before them, for each set of extra columns; and their mean. Also returns the validation families."""
     a, b = cfg["validation_years"]
     lab = feat[(feat.role == "train") & feat.y.notna()]
     fit, val = lab[lab.priority_year < a], lab[lab.priority_year.between(a, b)]
-    sets = {"notebook 50": []} | {f"+ {e}": [e] for e in extras} | ({"+ all extras": extras} if len(extras) > 1 else {})
     models = {k: v for k, v in classifiers(fit.y.astype(int), quiet=True).items()
               if k in ("Logistic regression", "Boosted trees")}
     rows = {}
@@ -551,6 +552,47 @@ def extras_check(feat: pd.DataFrame, extras: list[str], cfg=CONFIG) -> tuple[lis
                                                  .predict_proba(X.loc[val.index])[:, 1]) for k, m in models.items()}
     table = pd.DataFrame(rows).T
     table["mean"] = table.mean(axis=1)
+    return table, val
+
+
+TEXT_VARIANTS = {"words": ((1, 1), None), "words, 15k cap": ((1, 1), 15_000),          # --text-check: a teammate's
+                 "words + pairs": ((1, 2), None), "words + pairs, 15k cap": ((1, 2), 15_000)}   # 2x2 of the text
+
+
+def text_check(feat: pd.DataFrame, cfg=CONFIG) -> pd.DataFrame:
+    """--text-check: text novelty from single words (ours, Kelly et al.) against word pairs, each with and without
+    a 15,000-term vocabulary, judged as extras_check judges an extra (validation years). Also each variant alone."""
+    path = Path(cfg["cache"]).parent / "step4_abstracts.csv"
+    if not path.exists():
+        raise SystemExit(f"{path} is missing: run the script once without --text-check on TIP (it builds it).")
+    abstracts = pd.read_csv(path).set_index("docdb_family_id").appln_abstract
+    a, b = cfg["validation_years"]
+    feat = feat.copy()
+    for name, (ngrams, cap) in TEXT_VARIANTS.items():
+        print(f"text novelty, {name} ...", flush=True)
+        t = text_novelty(abstracts, feat.priority_year, cfg["text_neighbours"], ngrams, cap, last_year=b)
+        feat[name] = t.text_novelty.fillna(0.5)              # undefined -> the middle of its year, as add_extras
+    table, val = validation_ap(feat, {"notebook 50": []} | {f"+ text, {n}": [n] for n in TEXT_VARIANTS}, cfg)
+    table["alone"] = [np.nan] + [average_precision_score(val.y, feat.loc[val.index, n]) for n in TEXT_VARIANTS]
+    print(f"\nText check on the validation years {a}-{b} (models learn on {cfg['train_years'][0]}-{a - 1}; "
+          f"{len(val):,} families, base rate {val.y.mean():.1%}), average precision:")
+    print(table.round(3).to_string())
+    base = table.at["notebook 50", "mean"]
+    best = table["mean"].iloc[1:].idxmax()
+    print(f"Best text variant: {best} ({table.at[best, 'mean'] - base:+.3f} over notebook 50; "
+          f"ours, words: {table.at['+ text, words', 'mean'] - base:+.3f})")
+    return table
+
+
+def extras_check(feat: pd.DataFrame, extras: list[str], cfg=CONFIG) -> tuple[list[str], pd.DataFrame]:
+    """Is an extra ingredient worth adding? Judged on the validation years (the last train years), with the models
+    learning on the train years before them, so the test years stay unseen. An extra is kept if it raises the
+    average precision of the logistic regression and the boosted trees, on average."""
+    if not extras:
+        return [], pd.DataFrame()
+    a, b = cfg["validation_years"]
+    sets = {"notebook 50": []} | {f"+ {e}": [e] for e in extras} | ({"+ all extras": extras} if len(extras) > 1 else {})
+    table, val = validation_ap(feat, sets, cfg)
     kept = [e for e in extras if table.at[f"+ {e}", "mean"] > table.at["notebook 50", "mean"]]
     print(f"\nExtra ingredients on the validation years {a}-{b} (models learn on {cfg['train_years'][0]}-{a - 1}; "
           f"{len(val):,} families, base rate {val.y.mean():.1%}), average precision:")
@@ -758,8 +800,14 @@ def plot_importance(imp: pd.DataFrame, path: Path) -> None:
 
 
 # --------------------------------------------------------------------------- main
-def main(cfg=CONFIG, build: bool = False) -> None:
+def main(cfg=CONFIG, build: bool = False, text_only: bool = False) -> None:
     feat, fam_firm = load_or_build(cfg, build)
+    if text_only:                                          # --text-check: only the text comparison
+        out = Path(cfg["output_csv"])
+        out = out.with_name(out.stem + "_text_check.csv")
+        text_check(add_target(feat, cfg), cfg).round(4).to_csv(out)
+        print(f"Saved: {out}")
+        return
     feat, extras = add_extras(feat, cfg, build)
     feat = add_target(feat, cfg)
     print_checks(feat, cfg)
@@ -797,8 +845,10 @@ if __name__ == "__main__":
     parser.add_argument("--config", default=CONFIG_PATH)
     parser.add_argument("--env", choices=["TEST", "PROD"])
     parser.add_argument("--build", action="store_true", help="rebuild the cache from PATSTAT (TIP only)")
+    parser.add_argument("--text-check", action="store_true",
+                        help="only compare text novelty from words and word pairs (needs step4_abstracts.csv)")
     args = parser.parse_args()
     cfg = build_config(args.config)
     if args.env:
         cfg["env"] = args.env
-    main(cfg, args.build)
+    main(cfg, args.build, args.text_check)

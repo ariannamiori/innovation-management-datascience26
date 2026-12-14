@@ -293,6 +293,9 @@ def test_text_novelty_against_earlier_abstracts_only():
     t = fs.text_novelty(texts, py, k=1)
     assert t.text_novelty_raw[13] < 0.05 and t.text_novelty_raw[14] == 1
     assert t.text_novelty[14] > t.text_novelty[13] and t.text_novelty.iloc[:12].isna().all()
+    pairs = fs.text_novelty(texts, py, k=1, ngrams=(1, 2), max_features=50)       # --text-check variants
+    assert pairs.text_novelty_raw[13] < 0.05 and pairs.text_novelty_raw[14] == 1
+    assert fs.text_novelty(texts, py, k=1, last_year=2000).text_novelty.isna().all()   # stops before 2001
 
 
 def test_firm_aggregations_and_quadrant_labels():
@@ -350,6 +353,10 @@ def test_future_score_end_to_end_on_synthetic_data(tmp_path):
     extras = pd.read_csv(tmp_path / "future_scores_extras.csv", index_col=0)
     assert {"notebook 50", "+ text_novelty", "+ hot_subfield"} <= set(extras.index)
     assert set(pd.read_csv(tmp_path / "future_scores_horizons.csv", index_col=0).columns) == {"H = 3", "H = 5"}
+    fs.main(cfg, text_only=True)                                          # --text-check
+    text = pd.read_csv(tmp_path / "future_scores_text_check.csv", index_col=0)
+    assert list(text.index) == ["notebook 50"] + [f"+ text, {v}" for v in fs.TEXT_VARIANTS]
+    assert text["mean"].between(0, 1).all() and text["alone"].iloc[1:].between(0, 1).all()
 
 
 # --------------------------------------------------------------------------- Step 5 · Magic Quadrant

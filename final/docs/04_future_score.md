@@ -322,6 +322,9 @@ On TIP, from `final/`, after Step 3:
 pip install xgboost                       # once: the notebook's boosted trees (else the fallback runs)
 python src/04_future_score.py            # first run: builds the caches from PATSTAT, then scores
 python src/04_future_score.py --build    # rebuild the caches
+python src/04_future_score.py --text-check   # only: text novelty from words vs word pairs (needs step4_abstracts.csv)
 ```
+
+`--text-check` compares four ways to build text novelty, on the validation years as the extras check: single words (ours, Kelly et al.), single words capped at 15,000 terms, words and word pairs, and words and word pairs capped at 15,000 terms. It writes `future_scores_text_check.csv` and changes nothing else.
 
 A missing cache is fetched on its own: with `step4_families.csv` already there, the first run after this change fetches only the abstracts and CPC groups. With the four cache files copied to `outputs/tables/` (and `present_scores.csv`), the same command runs locally. Without the two extras caches and without PATSTAT, it runs with notebook 50's ingredients only.
