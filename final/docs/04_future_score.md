@@ -86,7 +86,7 @@ Two runs on TIP on 2026-12-09, from PATSTAT PROD, on the same cache:
 
 The family and model results are the same in both runs.
 
-- **Runs 3–5** (2026-12-09 to 2026-12-14): the extras (run 3, text from single words), the extras as literature baselines (run 4), and text novelty from words and word pairs (run 5). The data, groups and drift are the same in all runs. The test table, the baselines, the importance, the newest families and the firms below are from **run 5**.
+- **Runs 3–6** (2026-12-09 to 2026-12-14): the extras (run 3, text from single words), the extras as literature baselines (run 4), text novelty from words and word pairs (run 5), and the horizon check with the final model (run 6, otherwise identical to run 5). The data, groups and drift are the same in all runs. The test table, the baselines, the importance, the newest families and the firms below are from **run 5**.
 
 **Data.** 26,226 families have an invention application. 2,331 applications that are not inventions were dropped, which left 2,162 families out. Y02E is on 42 % of the families. Backward citations come mostly from search reports (SEA 125,764, APP 71,836, ISR 21,902); EXA (2,269) and OPP (25) were dropped.
 
@@ -127,19 +127,24 @@ The family and model results are the same in both runs.
 - **Family size and originality are no better than random.** The notebook's "a family worth more countries is worth more" does not hold on V6: almost every family is filed in one office at publication.
 - **Accuracy would mislead.** "Always no" is right 82 % of the time and finds no highly cited family. The logistic regression cut at 0.5 is right 63 % of the time and finds 726.
 
-**Horizon check (kickoff: "5-year later activity").** The same models on the test years with a complete 5-year window (2019–2020, 2,624 families), with the target at H = 3 and at H = 5. In runs 3–5 the check used notebook 50's 12 ingredients only. From the next run it uses the final model's ingredients (text novelty included, a teammate's fix) and also prints the best model's ROC AUC:
+**Horizon check (kickoff: "5-year later activity", run 6).** The same models, with the final model's 13 ingredients (text novelty included), on the test years with a complete 5-year window (2019–2020, 2,624 families), with the target at H = 3 and at H = 5:
 
 | | H = 3 | H = 5 |
 |---|---|---|
-| Boosted trees | 0.270 | 0.265 |
-| Logistic regression | 0.261 | 0.267 |
+| Boosted trees + text novelty | **0.295** | **0.295** |
+| Logistic regression + text novelty | 0.275 | 0.283 |
+| Baseline: hot subfield alone | 0.181 | 0.172 |
 | Baseline: originality alone | 0.175 | 0.186 |
 | Baseline: family size at publication | 0.170 | 0.180 |
+| Baseline: text novelty alone (Kelly et al.) | 0.144 | 0.135 |
 | Random (base rate) | 0.178 | 0.166 |
-| Lift of the best model | 1.51 | 1.61 |
+| Lift of the best model | 1.65 | 1.77 |
+| ROC AUC of the best model | 0.656 | 0.652 |
 
 - 79 % of the families highly cited at 3 years are highly cited at 5 years too.
-- The models beat the baselines at both horizons, by more at 5 years. The 3-year target is not what makes the result.
+- The models beat every baseline at both horizons, by more at 5 years (lift 1.77 against 1.65). The 3-year target is not what makes the result.
+- With notebook 50's 12 ingredients only (runs 3–5), the lift was 1.51 and 1.61: text novelty helps at both horizons.
+- Up to run 5 the check used the 12 ingredients even when text novelty was kept. A teammate's fix makes it test the final model, and report the best model's lift and ROC AUC (a baseline can never be picked as "best").
 
 **Extra ingredients (run 3, text from single words, validation years 2017–2018).**
 - **Data.** PATSTAT has an English abstract for 26,061 of the 26,226 families (99 %), and 65,700 family–group links.
