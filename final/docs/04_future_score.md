@@ -3,7 +3,7 @@
 Code `src/04_future_score.py` · Parameters `config/sector.yaml` (section `future_score`) · Input `data/dataset_V6.csv` (Step 0), `outputs/tables/firm_map.csv` (`src/harmonize_firms.py`), `outputs/tables/present_scores.csv` (Step 3), PATSTAT on TIP · Output `outputs/tables/future_scores.csv`, `_all.csv`, `_evaluation.csv`, `_horizons.csv`, `_extras.csv`, `outputs/figures/step4_precision_recall.png`, `step4_importance.png`
 
 The future score asks which firms file today the inventions that will matter tomorrow. It is the x-axis of the Magic Quadrant ("completeness of vision"). New filings have no grants or citations yet, so they are scored only with what is known on the day they are published. The method is tutorial 5 (notebook 50) and the lecture *Predicting future value*, from the patent perspective. The kickoff asks for "your own algorithm on recent filings". Ours is the notebook's supervised method, with its rule-based score alongside, and three additions from the kickoff:
-- two extra ingredients, text novelty (Kelly et al., 2021) and early filing in hot subfields, kept only if they help on validation years. They did not, so they are reported as tested and as literature baselines;
+- two extra ingredients, text novelty (Kelly et al., 2021) and early filing in hot subfields, kept only if they help on validation years. Text novelty from words and word pairs helps and is kept: the test years confirm it. Hot subfield does not; it is reported as tested and as a literature baseline;
 - a check with the kickoff's 5-year horizon.
 
 ## How it works
@@ -86,6 +86,8 @@ Two runs on TIP on 2026-12-09, from PATSTAT PROD, on the same cache:
 
 The family and model results are the same in both runs.
 
+- **Runs 3–5** (2026-12-09 to 2026-12-14): the extras (run 3, text from single words), the extras as literature baselines (run 4), and text novelty from words and word pairs (run 5). The data, groups and drift are the same in all runs. The test table, the baselines, the importance, the newest families and the firms below are from **run 5**.
+
 **Data.** 26,226 families have an invention application. 2,331 applications that are not inventions were dropped, which left 2,162 families out. Y02E is on 42 % of the families. Backward citations come mostly from search reports (SEA 125,764, APP 71,836, ISR 21,902); EXA (2,269) and OPP (25) were dropped.
 
 | Group | Years | Families | Highly cited |
@@ -103,24 +105,29 @@ The family and model results are the same in both runs.
   - Part of the gap is truncation: search reports and later filings are not in PATSTAT yet for the newest families. The model's probabilities for 2023–25 are therefore lower, and they rank the families better than they measure them. The firm score is relative (100 = average firm), so it uses only the ranking.
 - **Offices.** CN-only families are more often highly cited (20.3 %) than the others (13.7 %). 77 % of the families are CN-only.
 
-**Test years (notebook 6.6), K = 734 (10 % of test).**
+**Test years (notebook 6.6, run 5), K = 734 (10 % of test).**
 
 | | Average precision | ROC AUC | Precision@K | Recall@K | Lift |
 |---|---|---|---|---|---|
-| **Boosted trees (XGBoost)** | **0.276** | 0.638 | 0.334 | 0.181 | **1.50** |
+| **Boosted trees (XGBoost) + text novelty** | **0.294** | 0.648 | 0.364 | 0.198 | **1.60** |
+| Logistic regression + text novelty | 0.286 | 0.647 | 0.347 | 0.189 | 1.55 |
+| Boosted trees (XGBoost) | 0.276 | 0.638 | 0.334 | 0.181 | 1.50 |
 | Logistic regression | 0.271 | 0.629 | 0.294 | 0.160 | 1.47 |
-| Random forest | 0.262 | 0.634 | 0.279 | 0.152 | 1.42 |
 | SVM | 0.262 | 0.623 | 0.328 | 0.179 | 1.42 |
+| Random forest | 0.257 | 0.630 | 0.274 | 0.149 | 1.40 |
+| Baseline: hot subfield alone | 0.210 | 0.533 | 0.267 | 0.145 | 1.14 |
 | Baseline: originality alone | 0.188 | 0.528 | 0.176 | 0.096 | 1.02 |
 | Random ranking | 0.184 | 0.500 | 0.184 | 0.100 | 1.00 |
 | Baseline: family size at publication | 0.175 | 0.492 | 0.139 | 0.076 | 0.95 |
+| Baseline: text novelty alone (Kelly et al.) | 0.144 | 0.390 | 0.108 | 0.059 | 0.79 |
 
-- **The models beat the baselines and random.** Among the 10 % of test families the boosted trees flag, one in three is highly cited, against 18 % at random (lift 1.5). With the two extra indicators as baselines too (below), the model beats the best of four literature indicators by 31 %.
-- **All four models are close.** The signal is in the ingredients, not in the choice of model.
+- **The models beat the baselines and random.** Among the 10 % of test families the best model flags, 36 % are highly cited, against 18 % at random (lift 1.6). It beats the best of the four literature indicators (hot subfield) by 40 % (0.294 against 0.210).
+- **Text novelty helps both models it was added to**, on years it was not chosen on: the boosted trees gain +0.018, the logistic regression +0.015. The validation gain (+0.010) holds, so it is not luck of the four variants tried.
+- **All models are close.** The signal is in the ingredients, not in the choice of model.
 - **Family size and originality are no better than random.** The notebook's "a family worth more countries is worth more" does not hold on V6: almost every family is filed in one office at publication.
 - **Accuracy would mislead.** "Always no" is right 82 % of the time and finds no highly cited family. The logistic regression cut at 0.5 is right 63 % of the time and finds 726.
 
-**Horizon check (kickoff: "5-year later activity").** The same models on the test years with a complete 5-year window (2019–2020, 2,624 families), with the target at H = 3 and at H = 5:
+**Horizon check (kickoff: "5-year later activity").** The same models on the test years with a complete 5-year window (2019–2020, 2,624 families), with the target at H = 3 and at H = 5. In runs 3–5 the check used notebook 50's 12 ingredients only. From the next run it uses the final model's ingredients (text novelty included, a teammate's fix) and also prints the best model's ROC AUC:
 
 | | H = 3 | H = 5 |
 |---|---|---|
@@ -134,7 +141,7 @@ The family and model results are the same in both runs.
 - 79 % of the families highly cited at 3 years are highly cited at 5 years too.
 - The models beat the baselines at both horizons, by more at 5 years. The 3-year target is not what makes the result.
 
-**Extra ingredients (run 3, validation years 2017–2018).**
+**Extra ingredients (run 3, text from single words, validation years 2017–2018).**
 - **Data.** PATSTAT has an English abstract for 26,061 of the 26,226 families (99 %), and 65,700 family–group links.
 - **Coverage.** Text novelty is defined for 99–100 % of the train, test and newest families (90 % of history: the first years have too little prior art). Hot subfield is defined for 88–94 %.
 - **Decision.** Average precision on 2017–2018 (1,694 families, base rate 17.5 %), the models learning on 2011–2016:
@@ -146,10 +153,10 @@ The family and model results are the same in both runs.
 | + hot subfield | 0.295 | 0.263 | 0.279 |
 | + both | 0.295 | 0.262 | 0.279 |
 
-- **Neither is kept.**
-  - Text novelty changes the average precision by less than 0.001.
+- **Neither was kept in run 3.**
+  - Text novelty from single words changes the average precision by less than 0.001.
   - Hot subfield lowers it. It also drifts: its mean is 0.45 in train and 1.18 in the newest years, because the CPC groups of storage grew fastest after 2018.
-  - The final model has notebook 50's 12 ingredients. The test years were not used for this decision.
+  - The test years were not used for this decision.
 
 **Text check (`--text-check`, validation years 2017–2018).** A teammate built text novelty from words and word pairs (like "battery pack"), with the 15,000 most frequent terms. The check compares the 2×2, judged as above:
 
@@ -163,9 +170,10 @@ The family and model results are the same in both runs.
 
 - **Words + pairs with the cap is the only variant that raises the mean** (+0.010), so it is the text method from now on (`text_ngrams`, `text_max_features`). By the rule above it is kept as an ingredient.
 - **The cap matters only with pairs.** Single words stay under 15,000 terms in these years, so the cap changes nothing for them.
-- **The gain is small and comes from the boosted trees** (+0.014); the logistic regression gains +0.006. Four variants were tried on the same years, so part of it may be luck. The test years, unseen by this choice, decide whether the models with text novelty beat those without.
+- **The gain is small and comes mostly from the boosted trees** (+0.014); the logistic regression gains +0.006. Four variants were tried on the same years, so part of it could be luck: the test years, unseen by this choice, decide.
+- **Run 5 keeps it, and the test years confirm it.** The full run gives the same validation table (+ text novelty 0.294, + hot subfield 0.279, + both 0.289) and keeps text novelty only. On the test years both models gain with it (above). The final model has notebook 50's 12 ingredients and text novelty.
 - **Alone, text novelty is no better than random** (0.160–0.177, base rate 0.175): it helps only together with the other ingredients.
-- **Used alone, as baselines on the test years (run 4):**
+- **Used alone, as baselines on the test years (run 5):**
 
 | Literature indicator alone | Average precision | ROC AUC | Lift |
 |---|---|---|---|
@@ -173,15 +181,15 @@ The family and model results are the same in both runs.
 | Originality | 0.188 | 0.528 | 1.02 |
 | Random ranking | 0.184 | 0.500 | 1.00 |
 | Family size at publication | 0.175 | 0.492 | 0.95 |
-| Text novelty (Kelly et al.) | 0.149 | 0.411 | 0.81 |
-| **Boosted trees (notebook 50's 12 ingredients)** | **0.276** | **0.638** | **1.50** |
+| Text novelty (Kelly et al.) | 0.144 | 0.390 | 0.79 |
+| **Boosted trees (12 ingredients + text novelty)** | **0.294** | **0.648** | **1.60** |
 
 - **What it means.**
   - **Hot subfield is the best single indicator** of the literature: families entering fast-growing CPC groups are cited more (lift 1.14). Added to the model it brings nothing, because the model already reads the same signal through its other ingredients.
-  - **Text novelty points the other way.** Abstracts close to earlier ones are cited more within 3 years (ROC AUC 0.41: reversed, it would be 0.59). In this sector the quickly cited inventions are improvements in established topics, not texts unlike anything before. Within 3 years, others build on what they already know. Kelly et al. find breakthroughs over decades, not 3 years.
-  - **The model beats all four literature indicators**, the best by 31 % (0.276 against 0.210). That is the kickoff's "compare with baselines from the literature, beat the baselines".
+  - **Text novelty points the other way.** Abstracts close to earlier ones are cited more within 3 years (ROC AUC 0.39: reversed, it would be 0.61). The model uses it that way: its weight is negative (below). In this sector the quickly cited inventions are improvements in established topics, not texts unlike anything before. Within 3 years, others build on what they already know. Kelly et al. find breakthroughs over decades, not 3 years.
+  - **The model beats all four literature indicators**, the best by 40 % (0.294 against 0.210). That is the kickoff's "compare with baselines from the literature, beat the baselines".
 
-**What the logistic regression reads (mean |SHAP|, `step4_importance.png`).**
+**What the logistic regression reads (with text novelty, mean |SHAP|, `step4_importance.png`).**
 
 | Rank | Ingredient | Effect on the chance |
 |---|---|---|
@@ -190,17 +198,18 @@ The family and model results are the same in both runs.
 | 3 | `n_inventors` | raises it |
 | 4 | `originality` | raises it |
 | 5 | `n_applicants` | raises it |
-| 6 | `backward_pat` | raises it |
-| 7 | `n_groups` | lowers it |
-| 8 | `backward_npl` | raises it |
+| 6 | `text_novelty` | lowers it |
+| 7 | `backward_pat` | raises it |
+| 8 | `n_groups` | lowers it |
+| 9 | `backward_npl` | raises it |
 
 - Recombination (`new_pair`, `new_pair_far`) and family size add almost nothing. `n_subclasses` adds nothing.
 - **A PCT request lowers the chance, against the notebook's intuition.** PCT families are seldom CN-only, and CN-only families are cited more within 3 years (above). `pct_pub` partly marks the office, not the value: a limitation of citations as the target.
 
-**Newest families.** The top 10 p_future (0.83–0.91) are:
-- 4 of State Grid and other grid design institutes
-- 2 of CATL
-- 1 each of Sungrow, Wanbang (Star Charge) and Gotion (Hefei Guoxuan)
+**Newest families.** The top 10 p_future (0.84–0.90, run 5) are:
+- 5 of State Grid and its design institutes
+- 2 of Anhui Yousai with the Three Gorges design institute
+- 1 each of Sungrow and Beijing Xiqing Energy
 - 1 with no company applicant
 
 53 % of the newest families have a state firm among their applicants.
@@ -243,37 +252,38 @@ The 15 best investable firms outside the quadrant in run 1 (`future_scores_all.c
   - Next in line are Midea and Huawei (231 and 226): not added.
 - **Small enough to buy:** not checked yet.
 
-**The quadrant's firms (run 2), top 3, 100 = average firm of the quadrant.**
+**The quadrant's firms (run 5), top 3, 100 = average firm of the quadrant.**
 
 | Firm | Newest families | Top 3 | Prediction-based | Rule-based | Present | Quadrant |
 |---|---|---|---|---|---|---|
-| CATL | 132 | 0.87 | 204 | 92 | 80 | Visionary |
-| Sungrow | 90 | 0.78 | 182 | 49 | 96 | Visionary |
-| General Electric | 1 | 0.77 | 180 | 353 | 112 | Leader |
-| Gotion (Hefei Guoxuan) | 27 | 0.77 | 180 | 168 | 32 | Visionary |
-| Delta Electronics | 20 | 0.68 | 159 | 82 | 106 | Leader |
-| Toshiba | 8 | 0.53 | 125 | 42 | 112 | Leader |
-| Siemens | 15 | 0.42 | 98 | 109 | 91 | Visionary |
-| Hitachi | 19 | 0.38 | 90 | 27 | 105 | Niche player |
-| Panasonic | 22 | 0.28 | 67 | 34 | 137 | Challenger |
-| Samsung SDI | 9 | 0.26 | 61 | 129 | 127 | Challenger |
-| Kyocera | 3 | 0.23 | 53 | 16 | 100 | Niche player |
+| CATL | 132 | 0.80 | 192 | 92 | 80 | Visionary |
+| Sungrow | 90 | 0.79 | 188 | 49 | 96 | Visionary |
+| General Electric | 1 | 0.74 | 177 | 353 | 112 | Leader |
+| Gotion (Hefei Guoxuan) | 27 | 0.72 | 171 | 168 | 32 | Visionary |
+| Delta Electronics | 20 | 0.65 | 154 | 82 | 106 | Leader |
+| Toshiba | 8 | 0.46 | 111 | 42 | 112 | Leader |
+| Siemens | 15 | 0.43 | 101 | 109 | 91 | Visionary |
+| Samsung SDI | 9 | 0.34 | 82 | 129 | 127 | Challenger |
+| Hitachi | 19 | 0.33 | 79 | 27 | 105 | Niche player |
+| Panasonic | 22 | 0.32 | 77 | 34 | 137 | Challenger |
+| Kyocera | 3 | 0.28 | 68 | 16 | 100 | Niche player |
 | NEC | 0 | 0 | 0 | 0 | 109 | Challenger |
 | LSIS | 0 | 0 | 0 | 0 | 107 | Challenger |
 | Sanyo Electric | 0 | 0 | 0 | 0 | 86 | Niche player |
 
-- **Present and future point in opposite directions** (Spearman −0.28). The incumbents lead in 2010–18 and file little since. The private Chinese firms are small in 2010–18 and lead the newest filings.
+- **The quadrants are the same as with the 12 ingredients alone (run 2).** Text novelty moves the scores by up to 21 points (Samsung SDI 61 → 82), but no firm crosses a median.
+- **Present and future point in opposite directions** (Spearman −0.25). The incumbents lead in 2010–18 and file little since. The private Chinese firms are small in 2010–18 and lead the newest filings.
 - **The Visionaries are the 3 Chinese firms and Siemens.**
   - CATL, Sungrow and Gotion have the best top 3 on 27–132 newest families, and the most newest families among the 14.
-  - Siemens is the closest call on the future axis (98, median 94). Hitachi is the closest on the present axis (105.4, median 105.7): a Niche player by a hair.
+  - Siemens is the closest call on the future axis (101, median 92). Hitachi is the closest on the present axis (105.4, median 105.7): a Niche player by a hair.
 - **The Leaders are General Electric, Delta and Toshiba.**
   - General Electric leads on one newest family. Top 3 of 1 is that one family: the notebook's rule, kept, but not evidence.
   - Delta's present score rests on 4 families (Step 3).
   - Toshiba has 8 newest families.
 - **The Challengers are Panasonic and Samsung SDI**, the two largest present scores, and NEC and LSIS. NEC, LSIS and Sanyo (absorbed by Panasonic) have no newest family: they no longer file in the sector.
-- **The leaderboard.** CATL and Sungrow are 1st and 2nd on the patent count, the sum and the top 3. General Electric is 1st on the mean and the top decile, on its single family. Panasonic is 4th by patent count and 9th by top 3: it files a lot, but not what gets cited.
-- **The rule-based score disagrees** most on General Electric (353), Samsung SDI (129 against 61) and Sungrow (49 against 182). It rewards novelty and growth, the model rewards what was cited.
-- **The investable firms outside the quadrant.** 104 of the 158 with 5+ newest families score above the quadrant's average. The best are those Step 3 cannot score (Anhui Yousai 190, Wanbang 168, Ginlong 161), then Midea, Huawei and others: private, not added (see above).
+- **The leaderboard.** CATL and Sungrow are 1st and 2nd on the patent count, the sum and the top 3. General Electric is 1st on the mean and the top decile, on its single family. Panasonic is 4th by patent count and 10th by top 3: it files a lot, but not what gets cited.
+- **The rule-based score disagrees** most on General Electric (353), Samsung SDI (129 against 82) and Sungrow (49 against 188). It rewards novelty and growth, the model rewards what was cited.
+- **The investable firms outside the quadrant.** 114 of the 149 with 5+ newest families score above the quadrant's average. The best is one Step 3 cannot score (Anhui Yousai 202), then Zhongneng Zhixin (167, owner unclear), Wanbang (167), Huawei (164) and Midea (161); Ginlong is at 151. Not added (see above).
 
 **Check: the fallback model.**
 - Run 1 had no xgboost and used `HistGradientBoosting`.
@@ -285,7 +295,8 @@ The 15 best investable firms outside the quadrant in run 1 (`future_scores_all.c
 
 - **Runs 1–6** (commit `ac450a8`): our own method (percentiles of 7 ingredients, weights learned by least squares, a rolling back-test). On V6 it beat the best baseline on grant only, and its choices had been tuned on the earlier v4 list.
 - **Commit `66ba006`**: notebook 50, plus 7 extra-measure variants judged on validation years, and a bootstrap of the gain. It was never run on TIP. It was replaced by notebook 50 only, with the test right before the newest years (runs 1 and 2 above).
-- **2026-12-09, later**: the horizon check and the two extras from the kickoff were added, judged as in `66ba006` on validation years.
+- **2026-12-09, later**: the horizon check and the two extras from the kickoff were added, judged as in `66ba006` on validation years (runs 3 and 4: neither kept).
+- **2026-12-14**: a teammate's text novelty from words and word pairs won the `--text-check` and was kept in run 5 (above).
 
 ## Possible next steps
 
@@ -310,6 +321,7 @@ Each one is to be tried only on validation years inside the training years, so t
 - `future_scores_evaluation.csv`: each model, baseline and the random ranking on the test years, `best`.
 - `future_scores_horizons.csv`: average precision at H = 3 and H = 5 on the test years with a complete 5-year window.
 - `future_scores_extras.csv`: average precision on the validation years with notebook 50's ingredients, with each extra, and with both.
+- `future_scores_text_check.csv` (`--text-check` only): the four text variants on the validation years.
 - `step4_precision_recall.png`, `step4_importance.png`: figures for the deck and the appendix.
 - Cache (not in git):
   - `step4_families.csv`: one row per family, with its ingredients, `cn_only`, `y02e` and the citations at H = 3 and 5

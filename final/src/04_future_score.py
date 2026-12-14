@@ -652,30 +652,37 @@ def models_stage(feat: pd.DataFrame, kept: list[str] = ()) -> dict:
     return dict(table=table, best=best, importance=imp, y_test=y_test, rankings=rankings, p_future=p_future)
 
 
-def horizon_check(feat: pd.DataFrame, cfg=CONFIG, other: int = 5) -> pd.DataFrame:
-    """The kickoff measures "5-year later activity": the same models with the target at H = 5. Only the test years
-    with a complete 5-year window are labelled (priority + 5 <= last citation year), so both horizons are
-    compared on those years. Also: how many of the H families are highly cited at the other horizon too."""
+def horizon_check(feat: pd.DataFrame, cfg=CONFIG, other: int = 5, kept: list[str] = ()) -> pd.DataFrame:
+    """The kickoff measures "5-year later activity": the same models, with the same ingredients as the final model
+    (kept extras included), with the target at H = 5. Only the test years with a complete 5-year window are
+    labelled (priority + 5 <= last citation year), so both horizons are compared on those years. Also: how many of
+    the H families are highly cited at the other horizon too."""
     h = cfg["horizon"]
     a, b = add_target(feat, cfg), add_target(feat, {**cfg, "horizon": other})
     both = a.y.notna() & b.y.notna()
-    kept = ((a.y == 1) & (b.y == 1))[both].sum() / (a.y == 1)[both].sum()
+    overlap = ((a.y == 1) & (b.y == 1))[both].sum() / (a.y == 1)[both].sum()
     test_years = b.index[(b.role == "test") & b.y.notna()]
     last = int(b.loc[test_years, "priority_year"].max())
-    print(f"\nHorizon check (kickoff: 5-year later activity), test years {cfg['test_years'][0]}-{last}: "
-          f"{kept:.0%} of the highly cited at H = {h} are highly cited at H = {other} too")
+    cols = FEATURES + [c for c in kept if c not in FEATURES]
+    baselines = BASELINES | {k: c for k, c in EXTRA_BASELINES.items() if c in feat}
+    print(f"\nHorizon check (kickoff: 5-year later activity), test years {cfg['test_years'][0]}-{last}, "
+          f"{len(cols)} ingredients: {overlap:.0%} of the highly cited at H = {h} are highly cited at H = {other} too")
     rows = {}
-    X = feat[FEATURES].fillna(0)
+    X = feat[list(dict.fromkeys(cols + list(baselines.values())))].fillna(0)
     for name, t in [(f"H = {h}", a), (f"H = {other}", b)]:
         train = t.index[(t.role == "train") & t.y.notna()]
         y_train, y_test = t.y[train].astype(int), t.y[test_years].astype(int)
-        models = {k: v for k, v in classifiers(y_train).items() if k in ("Logistic regression", "Boosted trees")}
+        models = {k: v for k, v in classifiers(y_train, quiet=True).items()
+                  if k in ("Logistic regression", "Boosted trees")}
         noise = np.random.default_rng(0).uniform(0, 1e-6, len(test_years))
-        rankings = {k: m.fit(X.loc[train], y_train).predict_proba(X.loc[test_years])[:, 1] for k, m in models.items()}
-        rankings.update({k: X.loc[test_years, c].values + noise for k, c in BASELINES.items()})
+        rankings = {k: m.fit(X.loc[train, cols], y_train).predict_proba(X.loc[test_years, cols])[:, 1]
+                    for k, m in models.items()}
+        rankings.update({k: X.loc[test_years, c].values + noise for k, c in baselines.items()})
         e = evaluate(y_test, rankings)
-        rows[name] = e.average_precision.round(3).to_dict() | {"lift of the best model": e.lift.iloc[0].round(2),
-                                                                "base rate": y_test.mean().round(3)}
+        best = e.loc[list(models), "average_precision"].idxmax()         # a model, never a baseline
+        rows[name] = e.average_precision.round(3).to_dict() | {"lift of the best model": round(e.at[best, "lift"], 2),
+                                                                "ROC AUC of the best model": round(e.at[best, "roc_auc"], 3),
+                                                                "base rate": round(y_test.mean(), 3)}
     table = pd.DataFrame(rows)
     print(table.to_string())
     return table
@@ -816,7 +823,7 @@ def main(cfg=CONFIG, build: bool = False, text_only: bool = False) -> None:
     print_checks(feat, cfg)
     kept, extras_table = extras_check(feat, extras, cfg)
     m = models_stage(feat, kept)
-    horizons = horizon_check(feat, cfg)
+    horizons = horizon_check(feat, cfg, kept=kept)
 
     names = fam_firm.groupby("docdb_family_id").firm.apply(lambda s: ", ".join(sorted(s)))
     top = feat.loc[m["p_future"].nlargest(10).index].assign(p_future=m["p_future"], firms=names)

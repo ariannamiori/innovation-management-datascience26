@@ -37,7 +37,7 @@ The method is Gartner's Magic Quadrant with patent indicators in place of analys
 | Choice | Value | Normal way | Same? | Why |
 |---|---|---|---|---|
 | Axes | x = future score (prediction-based, top 3), y = present score | notebook 8, kickoff (Gartner) | same | the x-axis is chosen in Step 4 (`future_score.future`) |
-| Cut (`split`) | median of the 14 firms | notebook 8 | same | with relative scores, 100 is the average firm and the average is pulled by extremes (Gotion 32, CATL 204): the median puts half the firms on each side. `average` is in the config |
+| Cut (`split`) | median of the 14 firms | notebook 8 | same | with relative scores, 100 is the average firm and the average is pulled by extremes (Gotion 32, CATL 192): the median puts half the firms on each side. `average` is in the config |
 | Firms | the 14 of Steps 3 and 4 | notebook: the same firms on both axes | same | Step 5 stops if the two steps do not score the same firms |
 | First advice | target = Visionary not large; partner = Challenger or large Visionary | notebook 8.1 | same | Leaders and Niche players get none: notebook 8.1 gives none, and Step 6 argues each case |
 | Large groups (`large_groups`) | Step 3's 10 incumbents; CATL, Delta (worth more than Enel) | notebook: `LARGE`, the groups too large for the client to buy | same rule, our firms | see below |
@@ -64,26 +64,27 @@ Sources (market values change daily; the order of magnitude is what matters):
 
 ## Results
 
-Steps 3 (run 7) and 4 (run 4), cut at the medians (present 105.7, future 94.1). Families = 2010–2025.
+Steps 3 (run 7) and 4 (run 5, with text novelty), cut at the medians (present 105.7, future 91.6). Families = 2010–2025.
 
 | Quadrant | Firm | Present | Future | Families | First advice | Stability | Otherwise |
 |---|---|---:|---:|---:|---|---:|---|
-| Leader | General Electric | 112 | 180 | 74 | | 83 % | Challenger |
-| Leader | Delta Electronics | 106 | 159 | 45 | | 56 % | Visionary |
-| Leader | Toshiba | 112 | 125 | 87 | | 50 % | Challenger |
-| Challenger | Panasonic | 137 | 67 | 139 | partner? | 83 % | Leader |
-| Challenger | Samsung SDI | 127 | 61 | 60 | partner? | 83 % | Leader |
+| Leader | General Electric | 112 | 177 | 74 | | 83 % | Challenger |
+| Leader | Delta Electronics | 106 | 154 | 45 | | 56 % | Visionary |
+| Leader | Toshiba | 112 | 111 | 87 | | 50 % | Challenger |
+| Challenger | Panasonic | 137 | 77 | 139 | partner? | 83 % | Leader |
+| Challenger | Samsung SDI | 127 | 82 | 60 | partner? | 83 % | Leader |
 | Challenger | NEC | 109 | 0 | 77 | partner? | 67 % | Niche player |
 | Challenger | LSIS | 107 | 0 | 77 | partner? | 67 % | Niche player |
-| Visionary | CATL | 80 | 204 | 172 | partner? (large) | 89 % | Leader |
-| Visionary | Sungrow | 96 | 182 | 197 | **acquisition target?** | 67 % | Leader |
-| Visionary | Gotion (Hefei Guoxuan) | 32 | 180 | 30 | **acquisition target?** | 100 % | |
-| Visionary | Siemens | 91 | 98 | 115 | partner? (large) | 83 % | Niche player |
-| Niche player | Hitachi | 105 | 90 | 115 | | 46 % | Challenger |
-| Niche player | Kyocera | 100 | 53 | 58 | | 78 % | Challenger |
+| Visionary | CATL | 80 | 192 | 172 | partner? (large) | 89 % | Leader |
+| Visionary | Sungrow | 96 | 188 | 197 | **acquisition target?** | 67 % | Leader |
+| Visionary | Gotion (Hefei Guoxuan) | 32 | 171 | 30 | **acquisition target?** | 100 % | |
+| Visionary | Siemens | 91 | 101 | 115 | partner? (large) | 67 % | Niche player |
+| Niche player | Hitachi | 105 | 79 | 115 | | 46 % | Challenger |
+| Niche player | Kyocera | 100 | 68 | 58 | | 65 % | Challenger |
 | Niche player | Sanyo Electric | 86 | 0 | 59 | | 100 % | |
 
-- **Present and future point in opposite directions** (Spearman −0.28).
+- **Text novelty in Step 4 (run 5) changes no quadrant and no advice.** Only Siemens (83 → 67 %) and Kyocera (78 → 65 %) are a little less stable.
+- **Present and future point in opposite directions** (Spearman −0.25).
   - The incumbents of 2010–18 are on the left: Panasonic, Samsung SDI, NEC, LSIS, Sanyo.
   - The private Chinese firms are on the right: CATL, Sungrow, Gotion. They were small then and lead the newest filings now.
 - **The Visionaries are the story of the sector.**
