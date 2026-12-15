@@ -1,0 +1,6 @@
+,Logistic regression,Boosted trees,mean,alone
+notebook 50,0.2971,0.2718,0.2844,
+"+ text, words",0.2975,0.271,0.2843,0.1766
+"+ text, words, 15k cap",0.2975,0.271,0.2843,0.1766
+"+ text, words + pairs",0.3033,0.2649,0.2841,0.1614
+"+ text, words + pairs, 15k cap",0.3033,0.2857,0.2945,0.1601

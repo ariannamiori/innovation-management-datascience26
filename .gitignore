@@ -6,6 +6,7 @@ outputs/
 *.parquet
 *.csv
 !final/config/firms_to_score.csv
+!final/results/*.csv
 
 # Python
 __pycache__/

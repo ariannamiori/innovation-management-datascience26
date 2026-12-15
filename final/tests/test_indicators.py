@@ -412,3 +412,24 @@ def test_quadrant_end_to_end(tmp_path):
 
 def test_bubble_area_is_proportional_to_the_families():
     assert mq.bubble_area(50, 200) * 2 == mq.bubble_area(100, 200)
+
+
+# --------------------------------------------------------------------------- the locked results of Steps 3-5
+def test_code_and_config_still_give_the_locked_results():
+    """results/ is the final run. If this fails, the code or the config has changed since: do not edit results/."""
+    from pathlib import Path
+    results = Path(__file__).resolve().parents[1] / "results"
+    present, future, quad = (pd.read_csv(results / f"{n}.csv", index_col=0)
+                             for n in ["present_scores", "future_scores", "quadrant"])
+    shortlist = set(pd.read_csv(ps.CONFIG["firms_csv"]).firm)
+    assert set(present.index) == set(future.index) == set(quad.index) and set(quad.index) <= shortlist
+    assert not ps.state_firms(quad.index, ps.CONFIG)
+    score = ps.combine(ps.for_scoring(present.assign(volume=present.families), ps.CONFIG["log_volume"]),
+                       ps.CONFIG["weights"], ps.CONFIG["method"])
+    top = future[fs.CONFIG["aggregation"]]
+    vision = 100 * top / top.mean()
+    assert np.allclose(score, present.score, atol=0.01)
+    assert np.allclose(vision, future.future, atol=0.01)
+    label = mq.quadrant(score, vision.reindex(score.index), mq.CONFIG["split"])
+    assert label.reindex(quad.index).equals(quad.quadrant)
+    assert mq.advice(quad.quadrant, mq.CONFIG["large_groups"]).tolist() == quad.advice.fillna("").tolist()

@@ -1,0 +1,11 @@
+,H = 3,H = 5
+Boosted trees,0.295,0.295
+Logistic regression,0.275,0.283
+Baseline: hot subfield alone,0.181,0.172
+Random ranking,0.178,0.166
+Baseline: originality alone,0.175,0.186
+Baseline: family size at publication,0.17,0.18
+Baseline: text novelty alone (Kelly et al.),0.144,0.135
+lift of the best model,1.65,1.77
+ROC AUC of the best model,0.656,0.652
+base rate,0.178,0.166

@@ -1,0 +1,12 @@
+,average_precision,roc_auc,precision_at_k,recall_at_k,lift,k,best
+Boosted trees + text novelty,0.2943,0.6482,0.3638,0.1978,1.6005,734,True
+Logistic regression + text novelty,0.2858,0.6466,0.3474,0.1889,1.5543,734,False
+Boosted trees,0.2758,0.6385,0.3338,0.1815,1.5,734,False
+Logistic regression,0.2707,0.6287,0.2943,0.16,1.4726,734,False
+SVM,0.2616,0.6233,0.3283,0.1785,1.4229,734,False
+Random forest,0.2574,0.6298,0.2738,0.1489,1.4003,734,False
+Baseline: hot subfield alone,0.2098,0.5333,0.267,0.1452,1.141,734,False
+Baseline: originality alone,0.1878,0.5277,0.1757,0.0956,1.0216,734,False
+Random ranking,0.1838,0.5,0.1838,0.1,1.0,734,False
+Baseline: family size at publication,0.1751,0.4925,0.139,0.0756,0.9526,734,False
+Baseline: text novelty alone (Kelly et al.),0.1445,0.3899,0.1076,0.0585,0.7858,734,False
