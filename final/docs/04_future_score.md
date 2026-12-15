@@ -86,7 +86,8 @@ Two runs on TIP on 2026-12-09, from PATSTAT PROD, on the same cache:
 
 The family and model results are the same in both runs.
 
-- **Runs 3–6** (2026-12-09 to 2026-12-14): the extras (run 3, text from single words), the extras as literature baselines (run 4), text novelty from words and word pairs (run 5), and the horizon check with the final model (run 6, otherwise identical to run 5). The data, groups and drift are the same in all runs. The test table, the baselines, the importance, the newest families and the firms below are from **run 5**.
+- **Runs 3–6** (2026-12-09 to 2026-12-14): the extras (run 3, text from single words), the extras as literature baselines (run 4), text novelty from words and word pairs (run 5), and the horizon check with the final model (run 6, otherwise identical to run 5).
+- **Runs 7 and 8** (2026-12-14 and 15): the same model on a longer shortlist (Huawei and Midea, then Goldwind). Every model number is identical to run 6; only the firm tables change. The data, groups and drift are the same in all runs. The test table, the baselines, the importance and the newest families below are from **run 5**, the quadrant's firms from **run 8**.
 
 **Data.** 26,226 families have an invention application. 2,331 applications that are not inventions were dropped, which left 2,162 families out. Y02E is on 42 % of the families. Backward citations come mostly from search reports (SEA 125,764, APP 71,836, ISR 21,902); EXA (2,269) and OPP (25) were dropped.
 
@@ -254,43 +255,46 @@ The 15 best investable firms outside the quadrant in run 1 (`future_scores_all.c
 - **The 7 private firms join the quadrant through Step 3's shortlist `config/firms_to_score.csv`.**
   - Step 3 can score CATL, Sungrow, Gotion and Delta: they have families in its window 2010–18 (3, 18, 1 and 4).
   - Wanbang, Ginlong and Anhui Yousai filed nothing before 2019. Step 3 prints them as not scored, and they stay in `future_scores_all.csv` only.
-  - Next in line are Midea and Huawei (231 and 226): not added.
+  - Next in line in run 1 were Midea and Huawei (231 and 226): added later, see below.
 - **Small enough to buy:** Step 5 (`quadrant.large_groups`).
 - **The final model (run 5) changes the 15 best.** Two private firms Step 3 can score enter: Huawei (164, 9 families in 2010–18) and Midea (161, 1 family). Both join the shortlist. Four state firms enter too and are added to `investable.state_firms`: SPIC Huanghe Hydropower, Beijing Smartchip (State Grid), Inner Mongolia Power and Guodian United Power (CHN Energy).
-- **Run 7, with the four state firms out:** Goldwind (Beijing Goldwind, 6 newest families, 1 in 2010–18) becomes 15th and joins the shortlist. It has no controlling shareholder: Xinjiang Wind Power and Three Gorges, both state-owned, hold about 20 % together. China XD (2 firms), CSG EHV (China Southern Power Grid) and Hubei Fangyuan (co-filed 10 of 10 with State Grid) appear just below and are added to `state_firms`. The order of the firms is fixed by their top 3, so adding firms to the quadrant does not change who is in the 15 best: the list is final. Next in line is NIO (16th).
+- **Run 7, with the four state firms out:** Goldwind (Beijing Goldwind, 6 newest families, 1 in 2010–18) becomes 15th and joins the shortlist. It has no controlling shareholder: Xinjiang Wind Power and Three Gorges, both state-owned, hold about 20 % together. China XD (2 firms), CSG EHV (China Southern Power Grid) and Hubei Fangyuan (co-filed 10 of 10 with State Grid) appear just below and are added to `state_firms`. The order of the firms is fixed by their top 3, so adding firms to the quadrant does not change who is in the 15 best. Next in line is NIO (16th).
+- **What is not verified.** The owners of Zhongneng Zhixin, Shandong Hoteam, Xian Topology, Hangzhou Vmhstar and Hainan Jinpan, also in the 15 best, were not established. None has a family in 2010–18, so none can be on the quadrant; but if one were a state firm, NIO (3 families in 2010–18) would move into the 15 best.
 
-**The quadrant's firms (run 5), top 3, 100 = average firm of the quadrant.**
+**The quadrant's firms (run 8), top 3, 100 = average firm of the quadrant.**
 
 | Firm | Newest families | Top 3 | Prediction-based | Rule-based | Present | Quadrant |
 |---|---|---|---|---|---|---|
-| CATL | 132 | 0.80 | 192 | 92 | 80 | Visionary |
-| Sungrow | 90 | 0.79 | 188 | 49 | 96 | Visionary |
-| General Electric | 1 | 0.74 | 177 | 353 | 112 | Leader |
-| Gotion (Hefei Guoxuan) | 27 | 0.72 | 171 | 168 | 32 | Visionary |
-| Delta Electronics | 20 | 0.65 | 154 | 82 | 106 | Leader |
-| Toshiba | 8 | 0.46 | 111 | 42 | 112 | Leader |
-| Siemens | 15 | 0.43 | 101 | 109 | 91 | Visionary |
-| Samsung SDI | 9 | 0.34 | 82 | 129 | 127 | Challenger |
-| Hitachi | 19 | 0.33 | 79 | 27 | 105 | Niche player |
-| Panasonic | 22 | 0.32 | 77 | 34 | 137 | Challenger |
-| Kyocera | 3 | 0.28 | 68 | 16 | 100 | Niche player |
-| NEC | 0 | 0 | 0 | 0 | 109 | Challenger |
-| LSIS | 0 | 0 | 0 | 0 | 107 | Challenger |
-| Sanyo Electric | 0 | 0 | 0 | 0 | 86 | Niche player |
+| CATL | 132 | 0.80 | 174 | 93 | 84 | Visionary |
+| Sungrow | 90 | 0.79 | 171 | 49 | 101 | Visionary |
+| General Electric | 1 | 0.74 | 160 | 375 | 121 | Leader |
+| Gotion (Hefei Guoxuan) | 27 | 0.72 | 155 | 171 | 34 | Visionary |
+| Huawei | 33 | 0.69 | 149 | 46 | 97 | Visionary |
+| Midea | 25 | 0.67 | 145 | 100 | 33 | Visionary |
+| Delta Electronics | 20 | 0.65 | 140 | 80 | 110 | Leader |
+| Goldwind (Beijing Goldwind) | 6 | 0.63 | 137 | 129 | 60 | Visionary |
+| Toshiba | 8 | 0.46 | 100 | 41 | 121 | Challenger |
+| Siemens | 15 | 0.43 | 92 | 104 | 100 | Niche player |
+| Samsung SDI | 9 | 0.34 | 74 | 134 | 136 | Challenger |
+| Hitachi | 19 | 0.33 | 72 | 28 | 115 | Challenger |
+| Panasonic | 22 | 0.32 | 70 | 35 | 150 | Challenger |
+| Kyocera | 3 | 0.28 | 61 | 16 | 107 | Niche player |
+| NEC | 0 | 0.00 | 0 | 0 | 120 | Challenger |
+| LSIS | 0 | 0.00 | 0 | 0 | 117 | Challenger |
+| Sanyo Electric | 0 | 0.00 | 0 | 0 | 95 | Niche player |
 
-- **The quadrants are the same as with the 12 ingredients alone (run 2).** Text novelty moves the scores by up to 21 points (Samsung SDI 61 → 82), but no firm crosses a median.
-- **Present and future point in opposite directions** (Spearman −0.25). The incumbents lead in 2010–18 and file little since. The private Chinese firms are small in 2010–18 and lead the newest filings.
-- **The Visionaries are the 3 Chinese firms and Siemens.**
-  - CATL, Sungrow and Gotion have the best top 3 on 27–132 newest families, and the most newest families among the 14.
-  - Siemens is the closest call on the future axis (101, median 92). Hitachi is the closest on the present axis (105.4, median 105.7): a Niche player by a hair.
-- **The Leaders are General Electric, Delta and Toshiba.**
+- **Text novelty did not move any firm across a median.** Compared on the same 14 firms (run 2 without it, run 5 with it), scores moved by up to 21 points (Samsung SDI 61 → 82). The changes of quadrant since then come from the 3 added firms, which move the medians.
+- **Present and future point in opposite directions** (Spearman −0.39). The incumbents lead in 2010–18 and file little since. The private Chinese firms are small in 2010–18 and lead the newest filings. Part of this is how the firms were chosen: the 7 private firms are on the list because of their future score.
+- **The Visionaries are the 6 private Chinese firms:** CATL, Sungrow, Gotion, Huawei, Midea and Goldwind. The first five have 25–132 newest families, the most among the 17; Goldwind has 6.
+- **The Leaders are General Electric and Delta**, both on few patents.
   - General Electric leads on one newest family. Top 3 of 1 is that one family: the notebook's rule, kept, but not evidence.
   - Delta's present score rests on 4 families (Step 3).
-  - Toshiba has 8 newest families.
-- **The Challengers are Panasonic and Samsung SDI**, the two largest present scores, and NEC and LSIS. NEC, LSIS and Sanyo (absorbed by Panasonic) have no newest family: they no longer file in the sector.
-- **The leaderboard.** CATL and Sungrow are 1st and 2nd on the patent count, the sum and the top 3. General Electric is 1st on the mean and the top decile, on its single family. Panasonic is 4th by patent count and 10th by top 3: it files a lot, but not what gets cited.
-- **The rule-based score disagrees** most on General Electric (353), Samsung SDI (129 against 82) and Sungrow (49 against 188). It rewards novelty and growth, the model rewards what was cited.
-- **The investable firms outside the quadrant.** 114 of the 149 with 5+ newest families score above the quadrant's average. The best is one Step 3 cannot score (Anhui Yousai 202), then Zhongneng Zhixin (167, owner unclear), Wanbang (167), Huawei (164) and Midea (161); Ginlong is at 151. Not added (see above).
+- **The Challengers are Panasonic, Samsung SDI, Toshiba, NEC, LSIS and Hitachi.**
+  - Toshiba is the median firm on the future axis (100.4): not above the line, so a Challenger by a hair.
+  - NEC, LSIS and Sanyo (absorbed by Panasonic) have no newest family: they no longer file in the sector.
+- **The leaderboard.** CATL and Sungrow are 1st and 2nd on the patent count, the sum and the top 3. General Electric is 1st on the mean and the top decile, on its single family. Panasonic is 6th by patent count and 13th by top 3: it files a lot, but not what gets cited.
+- **The rule-based score disagrees** most on General Electric (375 against 160) and Sungrow (49 against 171). It rewards novelty and growth, the model rewards what was cited.
+- **The investable firms outside the quadrant.** The best are Anhui Yousai (183), Zhongneng Zhixin (152) and Wanbang (152), which Step 3 cannot score.
 
 **Check: the fallback model.**
 - Run 1 had no xgboost and used `HistGradientBoosting`.
@@ -304,6 +308,7 @@ The 15 best investable firms outside the quadrant in run 1 (`future_scores_all.c
 - **Commit `66ba006`**: notebook 50, plus 7 extra-measure variants judged on validation years, and a bootstrap of the gain. It was never run on TIP. It was replaced by notebook 50 only, with the test right before the newest years (runs 1 and 2 above).
 - **2026-12-09, later**: the horizon check and the two extras from the kickoff were added, judged as in `66ba006` on validation years (runs 3 and 4: neither kept).
 - **2026-12-14**: a teammate's text novelty from words and word pairs won the `--text-check` and was kept in run 5 (above).
+- **2026-12-14 and 15**: Huawei, Midea and Goldwind joined the shortlist, 8 state firms were excluded (runs 7 and 8).
 
 ## Possible next steps
 
