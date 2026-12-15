@@ -45,7 +45,7 @@ Each subsection below explains one decision. Where it says "without this rule", 
 2. **Apostrophes removed**, so that *XI'AN* = *XIAN*, the city.
 3. **Text in brackets removed.** PATSTAT writes some names as "abbreviation (full name)", such as *IHI (ISHIKAWAJIMA-HARIMA HEAVY INDUSTRIES)* or *CNPC (CHINA NATIONAL PETROLEUM CORPORATION)*, and Chinese names often carry their city in brackets, as in *GOODWE (JIANGSU) POWER SUPPLY TECHNOLOGY*.
    - **Origin:** the rule comes from a team member's attempt (tutorial 1, notebook 11).
-   - **Effect:** it creates 14 merges, all of which we checked by hand. Among them, Sungrow joins its Hefei and Shanghai subsidiaries (219 families), the CNPC units join CNPC, NTT DOCOMO joins NTT, and the city variants of GoodWe, Aiswei and Livesine merge. One firm of 1 family is split (*CCCC TIANJIN DREDGING*). F1 on the gold standard is unchanged.
+   - **Effect:** without it, there would be 25 more firms. Among the merges it makes, Sungrow joins its Hefei and Shanghai subsidiaries (219 families), the CNPC units join CNPC, NTT DOCOMO joins NTT, and the city variants of GoodWe, Aiswei and Livesine merge. One firm of 1 family is split (*CCCC TIANJIN DREDGING*). F1 on the gold standard is unchanged.
    - **Cost:** sometimes the bracket holds the information. In the gold standard, *ADVANCE TRANSFORMER (A DIVISION OF PHILIPS …)* loses its link to Philips. We accept this because on our data the rule only helps.
 4. **Accents removed** (Unicode NFKD, then ASCII), so that *ČESKÁ* = *CESKA*.
    - **Origin:** another team member's attempt.
@@ -137,7 +137,7 @@ We tested the method on the gold standard of tutorial 1 (3,192 names in 481 orga
 | A · dictionary | 0.996 | 0.006 | 0.011 |
 | B · cleanco | 0.996 | 0.006 | 0.012 |
 | Team attempts in tutorial 1 (cleaning and aliases only) | 0.995 | 0.006–0.007 | 0.013 |
-| **Ours** | **0.984** | **0.900** | **0.940** |
+| **Ours** | **0.984** | **0.899** | **0.940** |
 
 Cleaning alone hardly helps: in the gold standard, the names of one organisation are mostly different companies of one group (*NOKIA MOBILE PHONES*, *NOKIA DATA SYSTEMS*, …). Recall comes from Step 4, and the joint-venture rule and the generic word lists keep precision high.
 
@@ -152,7 +152,7 @@ Cleaning alone hardly helps: in the gold standard, the names of one organisation
 | Country words dropped at the end (USA, AMERICA, JAPAN, …) | team attempt | 2 merges (*YASKAWA AMERICA*, *NISSAN NORTH AMERICA*: 2 families) | one more word list for a small gain |
 | Latin `han_name` or `doc_std_name` for a CJK `psn_name` | team attempt | none | in V6, these ids carry the same CJK name |
 | Cut at C/O, DBA, FORMERLY; more legal forms (SARL, BVBA, PVT, …) | team attempt | none | no effect |
-| Merge into a group only if the rest of the name is generic | our test | gold-standard F1 0.056 | it keeps almost every subsidiary apart |
+| Merge into a group only if the rest of the name is generic | our test | gold-standard F1 0.066 (`src/appendix_checks.py`) | it keeps almost every subsidiary apart |
 | Merge a CJK-only name into the Latin firm that holds all its families | our test | 6 names above the threshold | it would use shared families, not names, as evidence; the Latin firms already count these families (Section 5) |
 
 ## 8. Limitations

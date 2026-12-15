@@ -61,6 +61,8 @@ The method is Gartner's Magic Quadrant with patent indicators in place of analys
 - **Gotion is not large:** about CNY 70 bn (roughly USD 10 bn). Volkswagen is its largest shareholder, with about a fifth after selling 5.3 % in 2026.
 - **Size is not the only hurdle.** Sungrow, Gotion and the Goldwind group are listed in Shenzhen, NIO in New York, Hong Kong and Singapore: a foreign takeover of a Chinese firm needs Chinese approval, and Volkswagen's stake in Gotion shows that a large minority stake is the realistic form. Step 6 weighs this.
 
+**Update 2026-12-15:** the values above are from mid-2026 and have fallen since. In December 2026: Enel 106, CATL 142, Midea 106, Delta 72, Sungrow 21, NIO 6.6 and Gotion 6.0 billion USD. The limit is now about 53 billion and no firm changes side, so the results are the same. The appendix (`docs/appendix/08_magic_quadrant.md`) quotes the December values.
+
 Sources (market values change daily; the order of magnitude is what matters):
 - [Enel](https://companiesmarketcap.com/enel/marketcap/)
 - [CATL](https://carnewschina.com/2026/04/16/catls-market-cap-exceeds-2-trillion-yuan-290-billion-usd-hits-record-high/) and [CATL later in 2026](https://companiesmarketcap.com/catl/marketcap/)

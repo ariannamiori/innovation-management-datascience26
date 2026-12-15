@@ -1,0 +1,116 @@
+=== Section 4 · harmonisation of applicant names ===
+5,336 psn_name, 6,004 han_name, 17,425 families
+
+Each stage added (firms; gold standard; families of five firms, 0 = no firm with that label):
+                                       firms  precision  recall     F1  STATE GRID  SUNGROW  SAMSUNG SDI  SAMSUNG  TOSHIBA
+1 · identical cleaned names             5288      0.996   0.006  0.012           0        3           68        1       94
+2 · + spelling variants                 5252      0.997   0.008  0.015           0        3           68        1       94
+3 · + shared identifiers                5238      0.997   0.008  0.015           0        3           68        0       97
+4 · + group names                       4303      0.968   0.907  0.937        4085      219            0       89      137
+5 · + joint-venture exception (final)   4312      0.984   0.899  0.940        4054      219           68       21       97
+
+One rule removed (firms; gold standard; families of five firms, 0 = no firm with that label):
+                                               firms  precision  recall     F1  STATE GRID  SUNGROW  SAMSUNG SDI  SAMSUNG  TOSHIBA
+text in brackets kept                           4337      0.984   0.900  0.940        4054        0           68       21       97
+CHINA at the beginning kept                     4380      0.979   0.903  0.939        4054      219           68       21       97
+no group name after a place                     4392      0.984   0.892  0.936        4050      198           68       21       97
+no group name after OF                          4539      0.985   0.899  0.940        3438      219           68       21       97
+no group names from han_name                    4480      0.984   0.899  0.940           0      219           68       21       97
+ids without the name check                      4277      0.984   0.899  0.940        4056      219            0       94      133
+no joint-venture exception                      4303      0.968   0.907  0.937        4085      219            0       89      137
+alternative: rest of the name must be generic   4757      0.993   0.034  0.066        3333      219           68        4       97
+
+=== Section 6 · present score ===
+Rank of each firm: ours, and the range over ours and the 8 other settings
+                                                           ours  best  worst
+firm                                                                        
+PANASONIC                                                     1     1      5
+SAMSUNG SDI                                                   2     1      7
+GENERAL ELECTRIC                                              3     3      7
+TOSHIBA                                                       4     3      7
+NEC                                                           5     3     10
+LSIS                                                          6     2     12
+HITACHI                                                       7     5     12
+DELTA ELECTRONICS                                             8     1     12
+KYOCERA                                                       9     7     10
+SIEMENS                                                      10     8     13
+SUNGROW                                                      11     4     13
+HUAWEI TECHNOLOGIES                                          12     3     13
+SANYO ELECTRIC                                               13     9     16
+CONTEMPORARY AMPEREX TECHNOLOGY                              14     8     15
+NIO                                                          15    14     16
+BEIJING GOLDWIND SCIENCE AND CREATION WINDPOWER EQUIPMENT    16    14     18
+HEFEI GUOXUAN HIGH TECH POWER ENERGY                         17    16     17
+MIDEA                                                        18    17     18
+
+Leave one firm out: lowest Spearman correlation with our order 0.990 (PANASONIC)
+
+=== Section 7 · future score ===
+Other ways to combine a firm's families, against the top 3 (firms right of the median):
+  mean        Spearman 0.80 · out: - · in: -
+  max         Spearman 0.92 · out: - · in: -
+  top_decile  Spearman 0.80 · out: - · in: -
+  sum         Spearman 0.76 · out: BEIJING GOLDWIND SCIENCE AND CREATION WINDPOWER EQUIPMENT, GENERAL ELECTRIC, NIO · in: HITACHI, PANASONIC, SIEMENS
+  rule_based  Spearman 0.72 · out: HUAWEI TECHNOLOGIES, SUNGROW · in: SAMSUNG SDI, SIEMENS
+
+Average precision on the test years without one group of ingredients (12 ingredients, no text novelty):
+                 Logistic regression  Boosted trees
+none                           0.271          0.276
+team                           0.232          0.256
+filing strategy                0.259          0.255
+prior knowledge                0.262          0.254
+originality                    0.270          0.270
+recombination                  0.271          0.276
+breadth                        0.273          0.280
+
+Boosted trees on the test families, by office:
+  filed only in China  5,337 families · highly cited 20.0% · AP 0.256 · lift 1.28
+  all others           2,006 families · highly cited 14.1% · AP 0.340 · lift 2.42
+Share of families filed only in China: train 45.1% · test 72.7% · newest 89.4% · originality missing for 63% of the newest
+
+Top 3 per firm with the 12-ingredient boosted trees, against the final score:
+  12 ingredients                       Spearman 0.98 · out: - · in: -
+  without families filed only in China Spearman 0.94 · out: - · in: -
+  without the filing strategy          Spearman 0.88 · out: BEIJING GOLDWIND SCIENCE AND CREATION WINDPOWER EQUIPMENT, GENERAL ELECTRIC · in: SIEMENS, TOSHIBA
+
+=== Section 8 · Magic Quadrant ===
+Share of the 54 settings per quadrant, and on the upper and the right side:
+                                                           Leader  Challenger  Visionary  Niche player  upper  right          ours
+firm                                                                                                                              
+GENERAL ELECTRIC                                             0.83        0.17       0.00          0.00   1.00   0.83        Leader
+DELTA ELECTRONICS                                            0.67        0.00       0.33          0.00   0.67   1.00        Leader
+TOSHIBA                                                      0.00        1.00       0.00          0.00   1.00   0.00    Challenger
+SAMSUNG SDI                                                  0.17        0.83       0.00          0.00   1.00   0.17    Challenger
+HITACHI                                                      0.11        0.56       0.06          0.28   0.67   0.17    Challenger
+PANASONIC                                                    0.17        0.83       0.00          0.00   1.00   0.17    Challenger
+KYOCERA                                                      0.00        0.67       0.00          0.33   0.67   0.00    Challenger
+NEC                                                          0.00        0.78       0.00          0.22   0.78   0.00    Challenger
+LSIS                                                         0.00        0.67       0.00          0.33   0.67   0.00    Challenger
+CONTEMPORARY AMPEREX TECHNOLOGY                              0.11        0.00       0.89          0.00   0.11   1.00     Visionary
+SUNGROW                                                      0.46        0.09       0.37          0.07   0.56   0.83     Visionary
+HEFEI GUOXUAN HIGH TECH POWER ENERGY                         0.00        0.00       1.00          0.00   0.00   1.00     Visionary
+HUAWEI TECHNOLOGIES                                          0.37        0.07       0.46          0.09   0.44   0.83     Visionary
+MIDEA                                                        0.00        0.00       1.00          0.00   0.00   1.00     Visionary
+BEIJING GOLDWIND SCIENCE AND CREATION WINDPOWER EQUIPMENT    0.00        0.00       0.83          0.17   0.00   0.83     Visionary
+NIO                                                          0.00        0.00       0.83          0.17   0.00   0.83     Visionary
+SIEMENS                                                      0.11        0.22       0.22          0.44   0.33   0.33  Niche player
+SANYO ELECTRIC                                               0.00        0.11       0.00          0.89   0.11   0.00  Niche player
+
+Leave one firm out (the medians move), firms that change quadrant:
+  without TOSHIBA: NIO -> Niche player
+  without SAMSUNG SDI: NIO -> Niche player
+  without HITACHI: NIO -> Niche player
+  without PANASONIC: NIO -> Niche player
+  without KYOCERA: NIO -> Niche player
+  without NEC: NIO -> Niche player
+  without LSIS: NIO -> Niche player
+  without CONTEMPORARY AMPEREX TECHNOLOGY: KYOCERA -> Niche player
+  without SUNGROW: KYOCERA -> Niche player
+  without HEFEI GUOXUAN HIGH TECH POWER ENERGY: KYOCERA -> Niche player
+  without HUAWEI TECHNOLOGIES: KYOCERA -> Niche player
+  without MIDEA: KYOCERA -> Niche player
+  without BEIJING GOLDWIND SCIENCE AND CREATION WINDPOWER EQUIPMENT: KYOCERA -> Niche player
+  without NIO: KYOCERA -> Niche player
+  without SIEMENS: KYOCERA -> Niche player, NIO -> Niche player
+  without SANYO ELECTRIC: KYOCERA -> Niche player, NIO -> Niche player
+Cut at the average (100) instead of the median: SUNGROW: Visionary -> Leader, SIEMENS: Niche player -> Challenger
