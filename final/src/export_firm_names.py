@@ -45,7 +45,7 @@ CONFIG = dict(
     env=_Y["patstat"]["env"],
     chunk=_Y["patstat"]["chunk"],                 # ids per IN (...) query
     window=tuple(_Y["present_score"]["window"]),  # same scoring window as 03_present_score.py
-    companies_only=True,                          # same filter as the scoring: psn_sector contains COMPANY
+    companies_only=True,                          # psn_sector contains COMPANY (the scoring then keeps only exactly COMPANY)
 )
 NAME_COLS = ["psn_id", "psn_name", "han_id", "han_name", "doc_std_name_id", "doc_std_name", "psn_sector"]
 

@@ -1,0 +1,28 @@
+18 firms · bubbles: families 2010-2025
+Stability: 54 settings = 9 present (Step 3 robustness) x 6 future (Step 4 aggregations, rule-based)
+
+Magic Quadrant (cut: median):
+                                                           present  future  families  newest_families  past_families      quadrant               advice  stability other_quadrant  few_patents
+firm                                                                                                                                                                                          
+GENERAL ELECTRIC                                            123.67  157.24        74                1             56        Leader                            0.83     Challenger         True
+DELTA ELECTRONICS                                           111.72  137.39        45               20              4        Leader                            0.67      Visionary         True
+TOSHIBA                                                     123.25   98.56        87                8             54    Challenger             partner?       1.00                       False
+SAMSUNG SDI                                                 139.18   72.76        60                9             47    Challenger             partner?       0.83         Leader        False
+HITACHI                                                     118.01   70.39       115               19             68    Challenger             partner?       0.56   Niche player        False
+PANASONIC                                                   154.17   68.43       139               22             98    Challenger             partner?       0.83         Leader        False
+KYOCERA                                                     109.02   60.22        58                3             42    Challenger             partner?       0.67   Niche player         True
+NEC                                                         122.96    0.00        77                0             73    Challenger             partner?       0.78   Niche player        False
+LSIS                                                        120.57    0.00        77                0             76    Challenger             partner?       0.67   Niche player        False
+CONTEMPORARY AMPEREX TECHNOLOGY                              84.74  170.64       172              132              3     Visionary             partner?       0.89         Leader         True
+SUNGROW                                                     102.41  167.54       197               90             18     Visionary  acquisition target?       0.37         Leader        False
+HEFEI GUOXUAN HIGH TECH POWER ENERGY                         34.00  152.02        30               27              1     Visionary  acquisition target?       1.00                        True
+HUAWEI TECHNOLOGIES                                          97.88  145.93        65               33              9     Visionary             partner?       0.46         Leader         True
+MIDEA                                                        33.88  142.81        33               25              1     Visionary             partner?       1.00                        True
+BEIJING GOLDWIND SCIENCE AND CREATION WINDPOWER EQUIPMENT    60.94  134.40        13                6              1     Visionary  acquisition target?       0.83   Niche player         True
+NIO                                                          63.56  131.46         9                6              3     Visionary  acquisition target?       0.83   Niche player         True
+SIEMENS                                                     102.75   90.22       115               15             61  Niche player                            0.44      Visionary        False
+SANYO ELECTRIC                                               97.29    0.00        59                0             59  Niche player                            0.89     Challenger        False
+
+Rank correlation present vs future (Spearman): -0.42
+
+Saved: /home/jovyan/innovation-management-datascience26/final/outputs/tables/quadrant.csv, quadrant_stability.csv, /home/jovyan/innovation-management-datascience26/final/outputs/figures/step5_magic_quadrant.png

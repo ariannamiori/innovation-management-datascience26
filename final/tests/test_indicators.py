@@ -1,11 +1,11 @@
 """
 Unit tests for the indicators (kickoff: tests/ unit tests for indicators). Run from final/: pytest tests/
 
-Tested now: the name harmonisation (each step on a small hand-made example) and its evaluation metric.
+Tested now: the name harmonisation (each step on a small hand-made example) and its evaluation metric, Steps 3 and 4.
 To add as each step is written:
     Step 2   HHI / CR4 on a hand-computed example; entrant = first patent ever in the year
     Step 3   normalise_citations (1 = cohort mean, small cohorts use the year mean); success on decided filings only
-    Step 4   originality = 1 - sum(s^2) on a hand-computed example; a CPC pair seen before is not novel
+    Step 4   notebook-50 ingredients on hand-made families; target per priority year; aggregations; end-to-end
     Step 5   quadrant labels at the cut-off
 """
 import sys
@@ -141,141 +141,296 @@ def test_deterministic():
     assert firms_of(names) == firms_of(list(reversed(names)))
 
 
-# --------------------------------------------------------------------------- Step 4 · future score
+# --------------------------------------------------------------------------- Step 3 · present score
 import importlib  # noqa: E402
 
 import numpy as np  # noqa: E402
 
+ps = importlib.import_module("03_present_score")       # module name starts with a digit
+ps.firm_of.lookup = {}                                 # no firm_map.csv (not in git): each test name is its own firm
+STATE = {"state_words": ["STATE GRID", "POWER GRID", "POWER SUPPLY BUREAU"], "state_firms": {"NARI": "State Grid subsidiary"}}
+
+
+def test_state_firms_by_word_in_the_label_or_by_the_list():
+    firms = ["STATE GRID", "GUANGDONG POWER GRID", "SHENZHEN POWER SUPPLY BUREAU", "NARI", "ABB",
+             "SUNGROW", "GOODWE POWER SUPPLY TECHNOLOGY"]
+    out = ps.state_firms(firms, STATE)
+    assert list(out) == ["STATE GRID", "GUANGDONG POWER GRID", "SHENZHEN POWER SUPPLY BUREAU", "NARI"]
+    assert out["NARI"] == "State Grid subsidiary" and out["STATE GRID"] == "name contains STATE GRID"
+
+
+def test_state_firms_are_never_scored():
+    n = pd.Series({"STATE GRID": 600, "PANASONIC": 100, "NARI": 50, "NEC": 40, "SONY": 3})
+    cfg = {**STATE, "firms_csv": None, "n_firms": 2, "min_families": 5}
+    assert ps.select_firms(n, cfg, ps.state_firms(n.index, cfg)) == ["PANASONIC", "NEC"]
+
+
+def test_present_score_end_to_end_on_synthetic_data():
+    """Three private firms and a state grid, 12 families each, 2010-2015: the state firm is left out but stays in
+    the sector (volume denominator); utility models are dropped; ties at the cut go alphabetically."""
+    rows, owners, cpc = [], [], []
+    firms = {"ALPHA": 1, "BETA": 2, "GAMMA": 3, "STATE GRID": 4}
+    for name, k in firms.items():
+        for i in range(12):
+            fam = 1000 * k + i
+            for j, office in enumerate(["CN", "US"][: 1 + (k == 1)]):
+                aid = 10 * fam + j
+                rows.append(dict(appln_id=aid, docdb_family_id=fam, appln_auth=office, appln_kind="A",
+                                 ipr_type="PI", granted="Y" if i % k == 0 else "N",
+                                 earliest_filing_year=2010 + i % 6, earliest_publn_year=2012 + i % 6))
+                owners.append(dict(appln_id=aid, psn_name=name, psn_sector="COMPANY"))
+                cpc.append(dict(appln_id=aid, cpc="H01M10/42"))
+    um = dict(appln_id=99, docdb_family_id=1000, appln_auth="CN", appln_kind="U", ipr_type="UM", granted="Y",
+              earliest_filing_year=2010, earliest_publn_year=2011)
+    apps = pd.DataFrame(rows + [um])
+    owners = pd.DataFrame(owners + [dict(appln_id=99, psn_name="ALPHA", psn_sector="COMPANY")])
+    cites = pd.DataFrame({"citing_family": [9001, 9002, 9003], "cited_family": [1000, 1001, 2000],
+                          "citing_year": [2013, 2014, 2013]})
+    cfg = {**ps.CONFIG, "firms_csv": None, "n_firms": 2, "min_families": 10, "window": (2010, 2018),
+           "min_cohort": 10, "log_volume": False}
+    firms, left_out = ps.compute_indicators(apps, pd.DataFrame(cpc), owners, cites, cfg)
+    assert list(firms.index) == ["ALPHA", "BETA"]                    # 12 families each: ties alphabetical
+    assert list(left_out.index) == ["STATE GRID"]
+    assert firms.loc["ALPHA", "volume"] == 12 / 48                     # the state firm stays in the sector
+    assert firms.loc["ALPHA", "globalization"] == 2 and firms.loc["BETA", "globalization"] == 1
+    assert firms.loc["ALPHA", "success"] == 1.0                        # the granted utility model is not counted
+    scored = ps.score(firms, cfg)
+    ps.explain(scored, cfg)
+    assert set(ps.robustness(scored, cfg).columns) >= {"ours", "impact first", "size first", "log volume"}
+
+
+# --------------------------------------------------------------------------- Step 4 · future score
 fs = importlib.import_module("04_future_score")        # module name starts with a digit
 
 
-def test_originality_hand_example():
-    """Family 1 cites A (H01M), B (H02J) and C (H01M + H02J, half each): shares 0.5 / 0.5 -> 1 - 0.5 = 0.5,
-    times N/(N-1) = 3/2 -> 0.75. Family 2 cites one family only: below min_cited -> missing."""
-    back = pd.DataFrame({"family": [1, 1, 1, 2], "cited_family": [10, 11, 12, 10]})
-    cited = pd.DataFrame({"cited_family": [10, 11, 12, 12, 12], "cpc4": ["H01M", "H02J", "H01M", "H02J", "Y02E"]})
-    o = fs.originality(back, cited, [1, 2], min_cited=2)
-    assert abs(o[1] - 0.75) < 1e-12 and np.isnan(o[2])
+def raw_mini():
+    """Four families. 1 (2010): H01M10 + H02J3, filed CN then US after its first publication, cites 10, 11, 12.
+    2 (2012): H01M10 + H02J3 + H02M7, a WO request, cites 10 and a paper (13 only in examination).
+    3 (2012): H01M10 + B60L53. 4 (2013): H01M10 + H02J3, plus an indexing code and a Y tag."""
+    d = pd.Timestamp
+    apps = pd.DataFrame({
+        "appln_id": [101, 102, 201, 202, 301, 401], "docdb_family_id": [1, 1, 2, 2, 3, 4],
+        "appln_auth": ["CN", "US", "CN", "WO", "CN", "CN"], "ipr_type": "PI",
+        "appln_filing_date": [d("2010-01-01"), d("2012-06-01"), d("2012-01-01"), d("2012-02-01"), d("2012-01-01"),
+                              d("2013-01-01")],
+        "earliest_filing_year": [2010, 2010, 2012, 2012, 2012, 2013],
+        "earliest_publn_date": [d("2011-07-01"), d("2013-01-01"), d("2013-07-01"), d("2013-08-01"), d("2013-07-01"),
+                                d("2014-07-01")]})
+    cpc = pd.DataFrame({"appln_id": [101, 101, 201, 201, 201, 301, 301, 401, 401, 401, 401],
+                        "cpc": ["H01M10/42", "H02J3/32", "H01M10/42", "H02J3/32", "H02M7/48", "H01M10/42", "B60L53/00",
+                                "H01M10/42", "H02J3/32", "H01M2220/20", "Y02E60/10"]})
+    people = pd.DataFrame({"appln_id": [101, 101, 201, 301, 401], "person_id": [1, 2, 3, 4, 5],
+                           "applt_seq_nr": [1, 0, 1, 1, 1], "invt_seq_nr": [0, 1, 0, 1, 0],
+                           "psn_name": ["ALPHA BATTERY", "JOHN DOE", "BETA UNIVERSITY", "GAMMA", "ALPHA BATTERY"],
+                           "psn_sector": ["COMPANY", "INDIVIDUAL", "UNIVERSITY", "COMPANY", "COMPANY"]})
+    bw = pd.DataFrame({"pat_publn_id": [1001, 1001, 1001, 2001, 2001, 2001],
+                       "appln_id": [101, 101, 101, 201, 201, 201],
+                       "citn_origin": ["SEA", "SEA", "SEA", "SEA", "EXA", "SEA"],
+                       "cited_pat_publn_id": [10, 11, 12, 10, 13, 0], "cited_npl_publn_id": ["0", "0", "0", "0", "0", "77"]})
+    cited_cpc = pd.DataFrame({"cited_pat_publn_id": [10, 11, 12, 12, 12, 13],
+                              "cpc": ["H01M10/42", "H02J3/32", "H01M10/42", "H02J3/32", "Y02E60/10", "H01M4/00"]})
+    fcit = pd.DataFrame({"citing_family": [9, 8, 7, 1], "cited_family": [1, 1, 1, 1],
+                         "citing_year": [2012, 2013, 2016, 2011]})
+    return dict(apps=apps, cpc=cpc, people=people, bw=bw, cited_cpc=cited_cpc, fcit=fcit)
 
 
-def test_a_cpc_pair_seen_before_is_not_novel():
-    """2010: {a, b}. 2012: {a, b, c} -> ab seen in 2010, ac and bc new = 2; {a, c} in the same year 2012 -> new = 1
-    (same-year families are not earlier). One code only: 0."""
-    fam_cpc = pd.DataFrame({"docdb_family_id": [1, 1, 2, 2, 2, 3, 3, 4], "code": list("ababcaca")})
-    year = pd.Series({1: 2010, 2: 2012, 3: 2012, 4: 2012})
-    r = fs.recombination(fam_cpc, year, known=[1, 2, 3, 4], focal=[2, 3, 4])
-    assert r.new_pairs.to_dict() == {2: 2.0, 3: 1.0, 4: 0.0}
-    assert abs(r.recombination[2] - 2 / 3) < 1e-12 and r.recombination[3] == 1.0 and r.recombination[4] == 0.0
+def test_ingredients_of_notebook_50_on_hand_made_families():
+    feat, links = fs.build_cache(raw_mini())
+    # originality: 10 H01M, 11 H02J, 12 half each (the Y tag is left out) -> shares 0.5/0.5 -> 0.5; < 2 cited -> missing
+    assert abs(feat.originality[1] - 0.5) < 1e-12 and np.isnan(feat.originality[2])
+    assert feat.backward_pat[2] == 1 and feat.backward_npl[2] == 1       # the examination citation (13) is dropped
+    # the family at publication: the US filing came after the first publication; the WO request is a PCT, not an office
+    assert feat.family_size_pub[1] == 1 and feat.pct_pub[1] == 0 and feat.family_size_pub[2] == 1 and feat.pct_pub[2] == 1
+    assert feat.n_inventors[1] == 1 and feat.n_applicants[1] == 1 and feat.academic[2] == 1 and feat.academic[1] == 0
+    # new CPC pairs: 1 is the first; 2 adds pairs with H02M7 (same section); 3 joins H and B; 4 repeats 1
+    assert feat.new_pair.to_dict() == {1: 1, 2: 1, 3: 1, 4: 0}
+    assert feat.new_pair_far.to_dict() == {1: 0, 2: 0, 3: 1, 4: 0}
+    assert feat.n_groups[4] == 2 and feat.n_subclasses[4] == 2           # no indexing code, no Y tag
+    assert feat.fwd_h3[1] == 2 and feat.fwd_h5[1] == 2                   # 2016 is lag 6; a self-citation is dropped
+    assert feat.cn_only.to_dict() == {1: 0, 2: 0, 3: 1, 4: 1} and feat.y02e[4] and not feat.y02e[1]
+    assert set(links.firm) == {fs.firm_of("ALPHA BATTERY"), fs.firm_of("GAMMA")}   # companies only
 
 
-def test_hot_subfield_is_growth_relative_to_the_sector():
-    """window 1: sector 2 -> 3 families, group A 1 -> 2, group B 1 -> 1. A focal family in A and B takes A:
-    log(3/2) - log(4/3) = log(9/8). A group never seen: missing."""
-    fam_cpc = pd.DataFrame({"docdb_family_id": [1, 2, 3, 4, 5, 6, 6, 7], "code": list("BAAABABC")})
-    year = pd.Series({1: 2019, 2: 2019, 3: 2020, 4: 2020, 5: 2020, 6: 2022, 7: 2022})
-    h = fs.hot_subfield(fam_cpc, year, known=[1, 2, 3, 4, 5, 6, 7], focal=[6, 7], last_complete=2020,
-                        window=1, min_families=2)
-    assert abs(h[6] - np.log(9 / 8)) < 1e-12 and np.isnan(h[7])
+def test_originality_of_the_lecture_example():
+    """Lecture slide 'Originality': B cites B65D, B65D, A47J, B29C -> 0.625; C cites four classes -> 0.75."""
+    links = pd.DataFrame({"docdb_family_id": ["B"] * 4 + ["C"] * 4, "cited_pat_publn_id": [1, 2, 3, 4, 1, 3, 4, 5]})
+    cited = pd.DataFrame({"cited_pat_publn_id": [1, 2, 3, 4, 5], "cpc": ["B65D85/804", "B65D65/46", "A47J31/36",
+                                                                         "B29C45/00", "G06Q10/00"]})
+    o = fs.originality(links, cited)
+    assert round(o["B"], 6) == 0.625 and round(o["C"], 6) == 0.75
 
 
-def test_text_novelty_zero_for_a_copy_of_prior_art():
-    texts = pd.Series({1: "vanadium redox flow battery electrolyte membrane",
-                       2: "compressed air energy storage cavern turbine",
-                       3: "vanadium redox flow battery electrolyte membrane",      # copy of 1
-                       4: "superconducting magnetic coil flywheel"})               # no word shared with the past
-    year = pd.Series({1: 2015, 2: 2015, 3: 2016, 4: 2016})
-    n = fs.text_novelty(texts, year, known=[1, 2, 3, 4], focal=[3, 4], lookback=5, top_k=1)
-    assert n[3] < 1e-9 and abs(n[4] - 1) < 1e-9
+def test_target_strictly_above_the_threshold_of_its_year():
+    """Notebook 6.3: 100 families, 70 with 0 citations, 15 with 1, 10 with 2, 5 with 3 -> threshold 1, 15 % highly
+    cited. A family of 2024 has no complete window: no target."""
+    counts = [0] * 70 + [1] * 15 + [2] * 10 + [3] * 5
+    feat = pd.DataFrame({"priority_year": [2012] * 100 + [2024], "fwd_h3": counts + [9], "fwd_h5": counts + [9]})
+    t = fs.add_target(feat)
+    assert t.threshold.iat[0] == 1 and t.y.iloc[:100].mean() == 0.15 and np.isnan(t.y.iat[100])
+    assert t.role.iat[0] == "train" and t.role.iat[100] == "newest"
+    assert [fs.role(y) for y in (1999, 2010, 2026)] == ["history", "history", "later"]   # after the newest years
 
 
-def test_as_of_hides_what_was_published_after_the_cutoff():
-    """Family 1 is published in 2016 with code A and one citation; in 2019 an EP member adds code B, a citation and an
-    English abstract. Seen at 2016: A and one citation, no abstract. Seen at 2019: everything."""
-    data = {"cpc_app": pd.DataFrame({"docdb_family_id": [1, 1], "code": ["A", "B"], "year": [2016, 2019]}),
-            "back": pd.DataFrame({"family": [1, 1], "cited_family": [10, 11], "year": [2016, 2019]}),
-            "abstracts": pd.DataFrame({"docdb_family_id": [1], "year": [2019], "abstract": ["flow battery"]})}
-    then, now = fs.as_of(data, 2016), fs.as_of(data, 2019)
-    assert then["fam_cpc"].code.tolist() == ["A"] and then["back"].cited_family.tolist() == [10]
-    assert then["texts"].empty and len(now["fam_cpc"]) == 2 and len(now["back"]) == 2 and len(now["texts"]) == 1
+def test_hot_subfield_compares_shares_of_the_two_windows_before():
+    """Window 1: group G holds 1 of 4 sector families in 2000 and 2 of 4 in 2001, so a 2002 family in G gets
+    log2(0.5 / 0.25) = 1. A group with no family in the earlier window has no growth (tutorial 1): missing."""
+    py = pd.Series([2000] * 4 + [2001] * 4 + [2002] * 2, index=range(1, 11))
+    groups = pd.DataFrame({"docdb_family_id": [1, 5, 6, 9, 9, 10], "group": ["G", "G", "G", "G", "K", "H"]})
+    h = fs.hot_subfield(groups, py, window=1)
+    assert h[9] == 1 and np.isnan(h[10])
 
 
-def test_family_score_uses_the_available_ingredients():
-    ing = pd.DataFrame({"a": [1.0, 2.0], "b": [np.nan, 5.0]}, index=[1, 2])
-    s = fs.family_scores(ing, {"a": 0.5, "b": 0.5})
-    assert s[1] == 0.5 and s[2] == 1.0          # family 1: percentile of a only (0.5); family 2: (1 + 1) / 2
+def test_text_novelty_against_earlier_abstracts_only():
+    """A copy of an earlier abstract is not novel, a text with only unseen words is; the first year has no prior
+    art (missing); the ingredient is the percentile within the priority year."""
+    topics = ["lithium ion battery cell cathode electrolyte", "flow battery vanadium electrolyte tank pump",
+              "inverter grid converter power control", "thermal storage molten salt heat exchanger",
+              "compressed air storage cavern turbine", "flywheel rotor bearing vacuum energy",
+              "battery management state charge estimation", "supercapacitor electrode carbon porous",
+              "pumped hydro reservoir turbine generator", "hydrogen electrolyser fuel storage tank",
+              "battery container cooling fan module", "grid frequency regulation storage dispatch"]
+    texts = pd.Series(topics + [topics[1], "quantum zebra telescope saxophone"], index=range(1, 15))
+    py = pd.Series([2000] * 12 + [2001, 2001], index=texts.index)
+    t = fs.text_novelty(texts, py, k=1)
+    assert t.text_novelty_raw[13] < 0.05 and t.text_novelty_raw[14] == 1
+    assert t.text_novelty[14] > t.text_novelty[13] and t.text_novelty.iloc[:12].isna().all()
+    pairs = fs.text_novelty(texts, py, k=1, ngrams=(1, 2), max_features=50)       # --text-check variants
+    assert pairs.text_novelty_raw[13] < 0.05 and pairs.text_novelty_raw[14] == 1
+    assert fs.text_novelty(texts, py, k=1, last_year=2000).text_novelty.isna().all()   # stops before 2001
 
 
-def test_firm_quality_shrinks_small_portfolios_towards_100():
-    cohort = pd.DataFrame({k: 0.0 for k in fs.INGREDIENTS + ["new_pairs"]} | {"family_score": [0.9, 0.1, 0.5, 0.5]},
-                          index=[1, 2, 3, 4])
-    owners = pd.DataFrame({"docdb_family_id": [1, 2, 3, 4], "firm": ["X", "Y", "Y", "Y"]})
-    t = fs.firm_scores(cohort, owners, shrinkage=3)
-    assert abs(t.loc["X", "quality_raw"] - 180) < 1e-9 and abs(t.loc["X", "quality"] - (180 + 300) / 4) < 1e-9
-
-
-def test_momentum_zero_when_stopped_and_capped_for_newcomers():
-    """Cutoff 2026, recent = 2025-2026, past = 2021-2024. A: 1 family a year throughout; B: only past families
-    (stopped); C: 2 recent, no past (newcomer). Sector: recent 4/2 = 2 a year, past 6/4 = 1.5 -> grows x 4/3."""
-    publ = pd.Series({1: 2025, 2: 2026, 3: 2021, 4: 2022, 5: 2023, 6: 2024, 7: 2022, 8: 2023, 9: 2025, 10: 2026})
-    owners = pd.DataFrame({"docdb_family_id": publ.index, "firm": list("AAAAAABBCC")})
-    m = fs.momentum(owners, publ, cutoff=2026, recent_years=2, past_years=4, cap=3).momentum
-    assert m["B"] == 0 and m["C"] == 3 and abs(m["A"] - 1.5 / (1 * 4 / 3 + 0.5)) < 1e-12
-
-
-def synthetic_sector(n=600, seed=1):
-    """Fake tables with the shapes prepare() returns, to run Step 4 end to end without PATSTAT."""
-    rng = np.random.default_rng(seed)
-    ids = np.arange(1, n + 1)
-    prio = rng.integers(2005, 2026, n)
-    fam = pd.DataFrame({"priority_year": prio, "first_publn_year": prio + rng.integers(1, 3, n)},
-                       index=pd.Index(ids, name="docdb_family_id")).astype(float)
-    groups = [f"H01M{i}" for i in range(60)]          # enough groups that some pairs are still new in 2014-2015
-    publ = fam.first_publn_year.to_dict()
-    cpc_app = pd.DataFrame([(f, g, publ[f] + rng.choice([0, 0, 0, 3]))   # some codes arrive with a later member
-                            for f in ids for g in rng.choice(groups, rng.integers(1, 5), replace=False)],
-                           columns=["docdb_family_id", "code", "year"]).groupby(["docdb_family_id", "code"]).year.min() \
-        .reset_index()
-    offices = ["CN", "EP", "US", "JP", "KR"]
-    national = pd.DataFrame([(f, o, prio[f - 1] + d, prio[f - 1] + d + 1, rng.choice(["Y", "N"]))
-                             for f in ids for o in rng.choice(offices, rng.integers(1, 4), replace=False)
-                             for d in [rng.integers(0, 5)]],
-                            columns=["docdb_family_id", "appln_auth", "appln_filing_year", "earliest_publn_year",
-                                     "granted"])
-    fam_firm = pd.DataFrame({"docdb_family_id": ids, "firm": rng.choice([f"FIRM {i}" for i in range(8)], n)})
-    back = pd.DataFrame([(f, c, publ[f] + rng.choice([0, 0, 2])) for f in ids
-                         for c in rng.choice(np.arange(10_000, 10_100), rng.integers(0, 6))],
-                        columns=["family", "cited_family", "year"]).groupby(["family", "cited_family"]).year.min() \
-        .reset_index()
-    cited_cpc = pd.DataFrame({"cited_family": np.arange(10_000, 10_100),
-                              "cpc4": rng.choice(["H01M", "H02J", "F03G", "Y02E"], 100)})
-    citing = rng.choice(ids, 3 * n)
-    cited = rng.choice(ids, 3 * n)
-    fwd = pd.DataFrame({"citing_family": citing, "cited_family": cited,
-                        "citing_year": fam.first_publn_year.reindex(citing).to_numpy()})
-    fwd = fwd[fwd.citing_year > fam.first_publn_year.reindex(cited).to_numpy()]
-    words = [f"w{i}" for i in range(60)]
-    abstracts = pd.DataFrame({"docdb_family_id": ids, "year": [publ[f] for f in ids],
-                              "abstract": [" ".join(rng.choice(words, 12)) for _ in ids]})
-    return dict(fam=fam, cpc_app=cpc_app, national=national, fam_firm=fam_firm, back=back, cited_cpc=cited_cpc,
-                fwd=fwd, abstracts=abstracts)
+def test_firm_aggregations_and_quadrant_labels():
+    p = pd.Series([0.9, 0.1, 0.5, 0.4, 0.3], index=[1, 2, 3, 4, 5])
+    links = pd.DataFrame({"docdb_family_id": [1, 2, 3, 4, 5], "firm": ["A", "A", "B", "B", "B"]})
+    agg = fs.aggregate(p, links)
+    assert agg.loc["A", "sum"] == 1.0 and round(agg.loc["B", "top3"], 9) == 0.4 and agg.loc["A", "top_decile"] == 0.5
+    assert agg.loc["A", "max"] == 0.9 and agg.newest_families.to_dict() == {"A": 2, "B": 3}
+    present = pd.Series({"A": 1, "B": 5, "C": 2, "D": 6, "E": 3, "F": 4})       # medians 3.5 on both axes
+    future = pd.Series({"A": 6, "B": 1, "C": 5, "D": 4, "E": 2, "F": 3})
+    assert fs.quadrant(present, future).quadrant.to_dict() == {
+        "A": "Visionary", "B": "Challenger", "C": "Visionary", "D": "Leader", "E": "Niche player", "F": "Challenger"}
+    t = pd.DataFrame({"x": [1.0, 3.0], "z": [2.0, np.nan]}, index=["A", "B"])
+    assert fs.combine_mean(t, {"x": 1, "z": 1}).round(6).tolist() == [75.0, 75.0]      # B has no z: 0, as in the notebook
 
 
 def test_future_score_end_to_end_on_synthetic_data(tmp_path):
-    data = synthetic_sector()
-    cfg = dict(fs.CONFIG, bootstrap=20, text_encoder="tfidf", min_recent_families=2, weights="learned",
-               backtest_years=[2012, 2018], tune_last_year=2015)
-    bt = fs.backtest(data, cfg)
-    t = bt["table"]
-    assert set(t.outcome) >= set(fs.OUTCOMES) and "future_score" in set(t.predictor)
-    assert t.spearman.dropna().between(-1, 1).all() and (t.level == "firm").any()
-    assert abs(bt["weights_table"].weight.sum() - 1) < 1e-9 and (bt["weights_table"].weight >= 0).all()
-    fs.plot_backtest(t, tmp_path / "bt.png", bt["weights_table"].weight, "test subtitle")
-    assert (tmp_path / "bt.png").stat().st_size > 0
+    """A fake cache: the run trains, evaluates, scores the newest families and the firms, and writes its files.
+    A firm with no newest family gets 0; a state firm is never in the all-firms table."""
+    rng = np.random.default_rng(0)
+    n = 2500
+    feat = pd.DataFrame({"priority_year": rng.integers(2005, 2026, n)}, index=pd.Index(np.arange(1, n + 1),
+                                                                                       name="docdb_family_id"))
+    for c in fs.FEATURES:
+        feat[c] = rng.poisson(2, n).astype(float)
+    feat["originality"] = rng.uniform(0, 1, n)
+    feat["published"], feat["cn_only"], feat["y02e"] = feat.priority_year + 1, rng.integers(0, 2, n), False
+    feat["fwd_h3"] = rng.poisson(np.exp((feat.family_size_pub + feat.new_pair + rng.normal(0, 1, n)) / 3))
+    feat["fwd_h5"] = feat.fwd_h3
+    old = feat.index[feat.priority_year < 2023][:30]
+    firms = np.where(feat.index.isin(old), "OLD", rng.choice(list("ABCDEF") + ["STATE GRID X"], n))
+    fam_firm = pd.DataFrame({"docdb_family_id": feat.index, "firm": firms})
+    words = np.array("battery cell grid inverter storage thermal flow hydrogen pump heat module control".split())
+    pd.DataFrame({"docdb_family_id": feat.index, "appln_abstract": [" ".join(rng.choice(words, 12)) for _ in
+                                                                    range(n)]}).to_csv(tmp_path / "step4_abstracts.csv",
+                                                                                       index=False)
+    pd.DataFrame({"docdb_family_id": feat.index, "group": rng.choice(["H01M10", "H02J3", "F28D20"], n)}).to_csv(
+        tmp_path / "step4_groups.csv", index=False)
+    feat.to_csv(tmp_path / "step4_families.csv")
+    fam_firm.to_csv(tmp_path / "step4_family_firms.csv", index=False)
+    pd.DataFrame({"firm": ["A", "B", "C", "OLD"], "score": [120, 100, 90, 80]}).to_csv(tmp_path / "present.csv",
+                                                                                       index=False)
+    cfg = {**fs.CONFIG, "cache": tmp_path / "step4_families.csv", "present_csv": tmp_path / "present.csv",
+           "output_csv": tmp_path / "future_scores.csv", "figures": tmp_path, "state_words": ["STATE GRID"]}
+    fs.main(cfg)
+    out = pd.read_csv(tmp_path / "future_scores.csv", index_col="firm")
+    assert list(out.index) == ["A", "B", "C", "OLD"] and out.loc["OLD", "prediction_based"] == 0
+    assert abs(out.prediction_based.mean() - 100) < 1e-3 and set(out.quadrant) <= {
+        "Leader", "Challenger", "Visionary", "Niche player"}
+    every = pd.read_csv(tmp_path / "future_scores_all.csv", index_col="firm")
+    assert "STATE GRID X" not in every.index and set(every.index[~every.in_quadrant]) == {"D", "E", "F"}
+    ev = pd.read_csv(tmp_path / "future_scores_evaluation.csv", index_col=0)
+    assert ev.best.sum() == 1 and "Random ranking" in ev.index and ev.average_precision.between(0, 1).all()
+    assert (tmp_path / "step4_precision_recall.png").stat().st_size > 0
+    extras = pd.read_csv(tmp_path / "future_scores_extras.csv", index_col=0)
+    assert {"notebook 50", "+ text_novelty", "+ hot_subfield"} <= set(extras.index)
+    assert set(pd.read_csv(tmp_path / "future_scores_horizons.csv", index_col=0).columns) == {"H = 3", "H = 5"}
+    fs.main(cfg, text_only=True)                                          # --text-check
+    text = pd.read_csv(tmp_path / "future_scores_text_check.csv", index_col=0)
+    assert list(text.index) == ["notebook 50"] + [f"+ text, {v}" for v in fs.TEXT_VARIANTS]
+    assert text["mean"].between(0, 1).all() and text["alone"].iloc[1:].between(0, 1).all()
 
-    cohort = fs.score_cohort(data, 2026, cfg, weights=bt["weights"], verbose=False)
-    assert len(cohort) and cohort.family_score.between(0, 1).all()
-    firms = fs.firm_table(cohort, data, 2026, cfg)
-    assert firms.score.notna().all() and (firms.loc[firms.recent_families == 0, "momentum"] == 0).all()
-    if (~firms.active).any():                                    # inactive firms rank below every active one
-        assert firms.score[~firms.active].max() < firms.score[firms.active].min()
-    fs.robustness(cohort, data, list(firms.index[firms.recent_families > 0]), bt["weights"], 2026, cfg)
+
+# --------------------------------------------------------------------------- Step 5 · Magic Quadrant
+mq = importlib.import_module("05_quadrant")
+
+
+def test_quadrant_cut_and_first_advice():
+    """Notebook 50, 8: median cut; a Visionary small enough to buy is a target, a large one or a Challenger a
+    partner; Leaders and Niche players get no first advice."""
+    present = pd.Series({"A": 130, "B": 120, "C": 80, "D": 70, "E": 90, "F": 110})
+    future = pd.Series({"A": 150, "B": 50, "C": 160, "D": 40, "E": 170, "F": 60})
+    q = mq.quadrant(present, future)
+    assert q.to_dict() == {"A": "Leader", "B": "Challenger", "C": "Visionary", "D": "Niche player",
+                           "E": "Visionary", "F": "Challenger"}
+    a = mq.advice(q, large={"E"})
+    assert a.to_dict() == {"A": "", "B": "partner?", "C": "acquisition target?", "D": "", "E": "partner?",
+                           "F": "partner?"}
+    assert mq.quadrant(present, future, "average").to_dict()["F"] == "Challenger"
+
+
+def test_stability_counts_every_present_and_future_setting():
+    """Ranks are enough for a median cut; a firm that changes side in one of two present settings is stable in
+    half of them."""
+    scores = pd.DataFrame({"present": [130, 120, 80, 70], "future": [150, 50, 160, 40]}, index=list("ABCD"))
+    ranks = pd.DataFrame({"ours": [1, 2, 3, 4], "other": [3, 2, 1, 4]}, index=list("ABCD"))
+    future = pd.DataFrame({"top3": [150, 50, 160, 40]}, index=list("ABCD"))
+    s = mq.stability(scores, ranks, future)
+    assert s.shape == (4, 2)
+    assert s[("ours", "top3")].to_dict() == {"A": "Leader", "B": "Challenger", "C": "Visionary", "D": "Niche player"}
+    assert s[("other", "top3")]["A"] == "Visionary" and s[("other", "top3")]["C"] == "Leader"
+
+
+def test_quadrant_end_to_end(tmp_path):
+    """The run joins Steps 3 and 4, writes the table, the settings and the figure."""
+    firms = list("ABCDEF")
+    pd.DataFrame({"firm": firms, "families": [50, 40, 3, 20, 30, 25], "score": [130, 120, 80, 70, 90, 110]}).to_csv(
+        tmp_path / "present.csv", index=False)
+    pd.DataFrame({"firm": firms, "ours": range(1, 7), "log volume": [2, 1, 3, 4, 6, 5]}).to_csv(
+        tmp_path / "present_robustness.csv", index=False)
+    fut = pd.DataFrame({"firm": firms, "newest_families": [10, 0, 30, 2, 8, 6], "future": [150, 0, 160, 40, 170, 60]})
+    for c in mq.FUTURE_SETTINGS:
+        fut[c] = fut.future
+    fut.to_csv(tmp_path / "future.csv", index=False)
+    cfg = {**mq.CONFIG, "present_csv": tmp_path / "present.csv", "robustness_csv": tmp_path / "present_robustness.csv",
+           "future_csv": tmp_path / "future.csv", "cache": tmp_path / "none.csv", "output_csv": tmp_path / "q.csv",
+           "figure": tmp_path / "q.png", "large_groups": {"E"}, "recommended": "C", "short_names": {}}
+    t = mq.main(cfg)
+    assert t.loc["C", "advice"] == "acquisition target?" and t.loc["E", "advice"] == "partner?"
+    assert t.loc["B", "few_patents"] == False and t.loc["D", "few_patents"] == True   # 0 newest = stopped filing
+    assert t.stability.between(0, 1).all() and (tmp_path / "q.png").stat().st_size > 0
+    assert pd.read_csv(tmp_path / "q_stability.csv", index_col=0).shape == (6, 12)
+
+
+def test_bubble_area_is_proportional_to_the_families():
+    assert mq.bubble_area(50, 200) * 2 == mq.bubble_area(100, 200)
+
+
+# --------------------------------------------------------------------------- the locked results of Steps 3-5
+def test_code_and_config_still_give_the_locked_results():
+    """results/ is the final run. If this fails, the code or the config has changed since: do not edit results/."""
+    from pathlib import Path
+    results = Path(__file__).resolve().parents[1] / "results"
+    present, future, quad = (pd.read_csv(results / f"{n}.csv", index_col=0)
+                             for n in ["present_scores", "future_scores", "quadrant"])
+    shortlist = set(pd.read_csv(ps.CONFIG["firms_csv"]).firm)
+    assert set(present.index) == set(future.index) == set(quad.index) and set(quad.index) <= shortlist
+    assert not ps.state_firms(quad.index, ps.CONFIG)
+    score = ps.combine(ps.for_scoring(present.assign(volume=present.families), ps.CONFIG["log_volume"]),
+                       ps.CONFIG["weights"], ps.CONFIG["method"])
+    top = future[fs.CONFIG["aggregation"]]
+    vision = 100 * top / top.mean()
+    assert np.allclose(score, present.score, atol=0.01)
+    assert np.allclose(vision, future.future, atol=0.01)
+    label = mq.quadrant(score, vision.reindex(score.index), mq.CONFIG["split"])
+    assert label.reindex(quad.index).equals(quad.quadrant)
+    assert mq.advice(quad.quadrant, mq.CONFIG["large_groups"]).tolist() == quad.advice.fillna("").tolist()

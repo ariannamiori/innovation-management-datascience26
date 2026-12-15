@@ -18,7 +18,7 @@ The consequence is that renames, spin-offs and mergers stay separate firms (Sect
 ## 3. Starting point
 
 - **`psn_name`, as in the tutorials.** `psn_name` is the EEE-PPAT standardised name. It already merges many spellings, so it is less fragmented than `han_name` (5,336 vs 6,004 distinct names). We never use `person_name`, the name exactly as printed on the document.
-- **Companies only.** `export_firm_names.py` keeps applicants whose `psn_sector` contains COMPANY, the same filter as the scoring.
+- **Companies only.** `export_firm_names.py` keeps applicants whose `psn_sector` contains COMPANY. The scoring is stricter: exactly COMPANY, so mixed labels such as COMPANY UNIVERSITY are mapped here but not scored.
 - **Ids and alternative names.** For each `psn_name`, the export also gives its OECD HAN id and name (`han_id`, `han_name`) and its DOCDB standard name (`doc_std_name_id`, `doc_std_name`). Step 3 uses them, and Step 4 uses `han_name`. The export writes -1 for a missing id, and a missing id is never treated as a shared one.
 
 ## 4. Method
@@ -33,8 +33,7 @@ The consequence is that renames, spin-offs and mergers stay separate firms (Sect
 
 **Result:**
 - 5,336 names become **4,312 firms**.
-- All 17 firms in `config/firms_to_score.csv` are in the firm list.
-- 163 firms have at least `min_families` = 5 families in the scoring window (2010–2019).
+- 49 firms have at least `min_families` = 10 families in the scoring window (2010–2018).
 
 The steps are applied in this order. A name joins a firm when any step links it to any of the firm's names (union-find). The result does not depend on the order of the input (`test_deterministic`).
 
@@ -124,7 +123,7 @@ The rules see only names, so they leave apart:
 - **Names written only in Chinese or Japanese**, e.g. *罗伯特·博世有限公司* (Robert Bosch), *三星SDI株式会社* (Samsung SDI) or *LS产电株式会社* (LS Industrial Systems). This is the Chinese office's translation of the applicant on the Chinese member of a family.
   - **Six of them reach 5 families in the scoring window:** *LS产电* and *LS 产电* (LSIS), *三星SDI* (Samsung SDI), *罗伯特·博世* (Bosch), *艾思玛太阳能技术* (SMA Solar) and *维斯塔斯风力系统集团* (Vestas).
   - **They add no families of their own.** Every one of their families is also a family of the Latin firm (e.g. 9 of 9 for Samsung SDI, 10 of 10 for LSIS), so the Latin firm's count is complete. Bosch has 27 families and GS Yuasa 14, with or without their CJK names.
-  - **They never reach the score.** Step 3 scores the shortlist in `config/firms_to_score.csv`, which holds the Latin firms. The CJK names appear only as extra rows in `firm_list.csv`.
+  - **They never reach the score.** Step 3 scores a shortlist of firms by their Latin name: the 10 largest (42 or more families in the window, the largest CJK name has 10) and the private candidates of Step 4. The CJK names appear only as extra rows in `firm_list.csv`.
 
 **Samsung.** *SAMSUNG CORPORATION* gives the group name *SAMSUNG*, so Samsung Electronics and Samsung Heavy Industries are merged under SAMSUNG (21 families). This agrees with the gold standard, which counts the Samsung business group as one organisation. Samsung SDI stays a firm of its own (68 families), but not because of its ownership: *SDI* is also the group name of another firm in the data (*SDI CORPORATION*), so *SAMSUNG SDI* looks like a joint venture of two group names. We keep this result because it follows from the rules, and we state openly how it arises.
 
@@ -165,6 +164,7 @@ Cleaning alone hardly helps: in the gold standard, the names of one organisation
   - Xuji (China Electrical Equipment Group)
   - Guizhou Power Grid and Guangdong Power Grid (China Southern Power Grid)
   - State Grid units named without "State Grid", e.g. *NANJING POWER SUPPLY COMPANY OF JIANGSU ELECTRIC POWER COMPANY*
+- **Translated names stay separate.** *SHANGHAI SUNLIGHT POWER SUPPLY* (27 families) looks like a unit of Sungrow under a translated name: 3 of its families are filed with Sungrow. *NANTONG GUOXUAN* (18) shares the word GUOXUAN with Gotion (*HEFEI GUOXUAN HIGH TECH POWER ENERGY*), but neither name contains the other's full group name. Merging them would not move Sungrow or Gotion on the quadrant: in 2010–18 Shanghai Sunlight has one family, already counted for Sungrow, and Nantong Guoxuan none; on the future axis both firms are already right of the line, and more families can only raise a top 3.
 - **Renames, spin-offs and CJK-only names stay separate** (Section 5). The largest case is LSIS / LS ELECTRIC. A ranking of all firms, rather than of the shortlist, would list the six CJK-only names above the threshold next to their Latin firms.
 - **China Southern Power Grid is never grouped**: its group name has only sector and place words.
 - **Unrelated firms that share a group word are sometimes merged**, e.g. *GUANGDONG IDEAL POWER* under the US *IDEAL POWER*.

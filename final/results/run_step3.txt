@@ -1,0 +1,88 @@
+28,388 families read from /home/jovyan/innovation-management-datascience26/final/data/dataset_V6.csv
+PATSTAT (PROD): 40,555 applications, 340,651 CPC rows, 53,423 applicant links, 97,653 citing-cited pairs
+Dropped 2,331 applications that are not ['PI']: 99% granted, against 38%
+
+Window check (tutorial 4, 2.1):
+      families  granted_%  citation_window_complete_%
+2005        20         47                         100
+2006        29         50                         100
+2007        50         50                         100
+2008        60         66                         100
+2009       133         61                          98
+2010       192         61                          99
+2011       262         60                         100
+2012       276         61                         100
+2013       305         66                         100
+2014       357         61                         100
+2015       430         67                         100
+2016       626         62                         100
+2017       762         60                          99
+2018       932         60                          99
+2019      1168         57                          81
+2020      1456         56                          45
+2021      2021         52                           0
+2022      2698         41                           0
+2023      3796         24                           0
+2024      4720         25                           0
+2025      4865         20                           0
+2026       983         18                           0
+Families with an EP application: 8% · only filed in CN: 77%
+
+Window 2010-2018: 4,142 families
+State firms left out: 51, with 621 families
+Shortlist firms not scored (state firm, or no family in the window): ['WANBANG DIGITAL ENERGY', 'GINLONG TECHNOLOGY', 'ANHUI YOUSAI TECHNOLOGY']
+Influence: 4,125 families with a complete citation window, 368 of them in a cohort smaller than 10 (year mean used)
+Largest firm / average firm: {'volume': 2.62, 'influence': 1.89, 'success': 1.66, 'globalization': 1.42}
+Points per indicator (an average firm gets 100 x weight from each):
+                                                           volume  influence  success  globalization
+firm                                                                                                
+PANASONIC                                                    65.4       28.4     31.3           29.0
+SAMSUNG SDI                                                  31.4       47.4     24.9           35.5
+GENERAL ELECTRIC                                             37.4       25.7     29.5           31.1
+TOSHIBA                                                      36.1       25.2     27.6           34.4
+NEC                                                          48.7       27.0     23.8           23.4
+LSIS                                                         50.7       12.3     31.5           26.0
+HITACHI                                                      45.4       21.1     27.3           24.2
+DELTA ELECTRONICS                                             2.7       42.6     37.3           29.2
+KYOCERA                                                      28.0       18.9     30.1           32.0
+SIEMENS                                                      40.7       13.5     16.1           32.3
+SUNGROW                                                      12.0       35.5     29.6           25.3
+HUAWEI TECHNOLOGIES                                           6.0       30.5     32.8           28.5
+SANYO ELECTRIC                                               39.4       18.2     18.3           21.4
+CONTEMPORARY AMPEREX TECHNOLOGY                               2.0       35.7     27.6           19.5
+NIO                                                           2.0       17.5     20.7           23.4
+BEIJING GOLDWIND SCIENCE AND CREATION WINDPOWER EQUIPMENT     0.7        7.2     41.4           11.7
+HEFEI GUOXUAN HIGH TECH POWER ENERGY                          0.7       21.7      0.0           11.7
+MIDEA                                                         0.7       21.5      0.0           11.7
+Gap between best and worst firm, in points: {'volume': 64.8, 'influence': 40.2, 'success': 41.4, 'globalization': 23.8}
+Spearman correlation with our ranking (1 = same order):
+without volume           0.64
+without influence        0.92
+without success          0.95
+without globalization    0.95
+impact first             0.89
+size first               0.92
+method rrf               0.82
+log volume               0.86
+
+Present score (mean), saved to /home/jovyan/innovation-management-datascience26/final/outputs/tables/present_scores.csv:
+                                                           families  volume  influence  success  success_n_apps  globalization    score  rank
+firm                                                                                                                                         
+PANASONIC                                                        98   0.024      1.106    0.757             259          2.480  154.166     1
+SAMSUNG SDI                                                      47   0.011      1.842    0.601             143          3.043  139.178     2
+GENERAL ELECTRIC                                                 56   0.014      1.000    0.712             153          2.661  123.667     3
+TOSHIBA                                                          54   0.013      0.980    0.667             162          2.944  123.250     4
+NEC                                                              73   0.018      1.051    0.576             165          2.000  122.959     5
+LSIS                                                             76   0.018      0.479    0.762             172          2.224  120.572     6
+HITACHI                                                          68   0.016      0.820    0.659             135          2.074  118.009     7
+DELTA ELECTRONICS                                                 4   0.001      1.656    0.900              10          2.500  111.719     8
+KYOCERA                                                          42   0.010      0.736    0.727             128          2.738  109.025     9
+SIEMENS                                                          61   0.015      0.526    0.390             172          2.770  102.745    10
+SUNGROW                                                          18   0.004      1.381    0.714              42          2.167  102.414    11
+HUAWEI TECHNOLOGIES                                               9   0.002      1.188    0.792              24          2.444   97.876    12
+SANYO ELECTRIC                                                   59   0.014      0.708    0.442              95          1.831   97.289    13
+CONTEMPORARY AMPEREX TECHNOLOGY                                   3   0.001      1.387    0.667               6          1.667   84.742    14
+NIO                                                               3   0.001      0.680    0.500               6          2.000   63.560    15
+BEIJING GOLDWIND SCIENCE AND CREATION WINDPOWER EQUIPMENT         1   0.000      0.279    1.000               1          1.000   60.942    16
+HEFEI GUOXUAN HIGH TECH POWER ENERGY                              1   0.000      0.842    0.000               1          1.000   34.004    17
+MIDEA                                                             1   0.000      0.838    0.000               1          1.000   33.884    18

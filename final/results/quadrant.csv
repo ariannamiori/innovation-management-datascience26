@@ -1,0 +1,19 @@
+firm,present,future,past_families,newest_families,families,quadrant,large,advice,few_patents,stability,other_quadrant
+GENERAL ELECTRIC,123.6674,157.2389,56,1,74,Leader,True,,True,0.8333,Challenger
+DELTA ELECTRONICS,111.7192,137.3874,4,20,45,Leader,True,,True,0.6667,Visionary
+TOSHIBA,123.2497,98.5641,54,8,87,Challenger,True,partner?,False,1.0,
+SAMSUNG SDI,139.1781,72.7591,47,9,60,Challenger,True,partner?,False,0.8333,Leader
+HITACHI,118.0086,70.385,68,19,115,Challenger,True,partner?,False,0.5556,Niche player
+PANASONIC,154.1658,68.4314,98,22,139,Challenger,True,partner?,False,0.8333,Leader
+KYOCERA,109.0249,60.2168,42,3,58,Challenger,True,partner?,True,0.6667,Niche player
+NEC,122.9592,0.0,73,0,77,Challenger,True,partner?,False,0.7778,Niche player
+LSIS,120.5719,0.0,76,0,77,Challenger,True,partner?,False,0.6667,Niche player
+CONTEMPORARY AMPEREX TECHNOLOGY,84.7418,170.6416,3,132,172,Visionary,True,partner?,True,0.8889,Leader
+SUNGROW,102.4139,167.5434,18,90,197,Visionary,False,acquisition target?,False,0.3704,Leader
+HEFEI GUOXUAN HIGH TECH POWER ENERGY,34.0036,152.0203,1,27,30,Visionary,False,acquisition target?,True,1.0,
+HUAWEI TECHNOLOGIES,97.8761,145.9285,9,33,65,Visionary,True,partner?,True,0.463,Leader
+MIDEA,33.8841,142.8052,1,25,33,Visionary,True,partner?,True,1.0,
+BEIJING GOLDWIND SCIENCE AND CREATION WINDPOWER EQUIPMENT,60.9422,134.3973,1,6,13,Visionary,False,acquisition target?,True,0.8333,Niche player
+NIO,63.56,131.4635,3,6,9,Visionary,False,acquisition target?,True,0.8333,Niche player
+SIEMENS,102.7451,90.2174,61,15,115,Niche player,True,,False,0.4444,Visionary
+SANYO ELECTRIC,97.2886,0.0,59,0,59,Niche player,True,,False,0.8889,Challenger

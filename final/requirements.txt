@@ -1,12 +1,12 @@
-# Pin the exact versions before submission: run `pip freeze` on TIP and copy the versions of these packages.
+# Versions of the final run on TIP (2026-12-15, Python 3.12), from `pip freeze`. pandas, sqlalchemy and pyyaml are
+# conda builds whose version pip freeze does not show; the scores and the quadrant came out the same with pandas 3.1.
 # epo.tipdata (PATSTAT client) is preinstalled on TIP and is not on PyPI.
 pandas
-numpy
+numpy==2.2.6
 sqlalchemy
 pyyaml
-cleanco
-matplotlib
-scikit-learn
-scipy
-sentence-transformers
-pytest
+cleanco==2.3
+matplotlib==3.10.3
+scikit-learn==1.7.1
+xgboost==3.4.1       # Step 4 boosted trees (notebook 50); without it HistGradientBoosting is used
+pytest==9.1.1
