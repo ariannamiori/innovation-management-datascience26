@@ -147,7 +147,7 @@ import importlib  # noqa: E402
 import numpy as np  # noqa: E402
 
 ps = importlib.import_module("03_present_score")       # module name starts with a digit
-ps.firm_of.lookup = {}                                 # no firm_map.csv (not in git): each test name is its own firm
+ps.firm_of.lookup = {}                                 # without firm_map.csv: each test name is its own firm
 STATE = {"state_words": ["STATE GRID", "POWER GRID", "POWER SUPPLY BUREAU"], "state_firms": {"NARI": "State Grid subsidiary"}}
 
 

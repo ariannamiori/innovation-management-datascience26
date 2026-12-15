@@ -7,6 +7,12 @@ outputs/
 *.csv
 !final/config/firms_to_score.csv
 !final/results/*.csv
+# the firm map (applicant name -> firm): every step needs it, the rest of outputs/ stays ignored
+!final/outputs/
+final/outputs/*
+!final/outputs/tables/
+final/outputs/tables/*
+!final/outputs/tables/firm_map.csv
 
 # Python
 __pycache__/
