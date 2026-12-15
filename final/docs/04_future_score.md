@@ -47,7 +47,7 @@ The future score asks which firms file today the inventions that will matter tom
 | Last citation year (`last_citation_year`) | 2025 | notebook, Step 3 | same | a family is labelled only if priority + 3 ≤ 2025 |
 | Strictly above, at least 1 citation (`top_share`) | > 80th percentile | notebook 6.3 | same | ties at 0 or 1 citation would otherwise count as highly cited. The share per year is printed (often a bit below 20 %) |
 | Year split (`train_years`, `test_years`, `newest_years`) | train 2011–18, test 2019–22, newest 2023–25 | notebook 6.2: train 8 years, test the 4 labelled years right before the newest 3 (2008–15, 2016–19, 2020–22) | same structure, our years | V6 is young: 2,144 families in 2008–15, 3,870 in 2016–19, 6,847 in 2020–22, 14,343 in 2023–25. The notebook's own years would leave 2020–22 unused, and test the model on years unlike the newest, mostly Chinese, families. With the notebook's structure on our data: 4,300 train, 8,209 test, 14,343 newest in V6; after PATSTAT (inventions, published) 3,950 · 7,343 · 13,381 |
-| Newest | the last 3 published priority years, 2023–25 | notebook: the last 3 years of its sample | same 2026 is incomplete (18-month lag): its 983 published families are printed as `later` and left out |
+| Newest | the last 3 published priority years, 2023–25 | notebook: the last 3 years of its sample | same | 2026 is incomplete (18-month lag): its 983 published families are printed as `later` and left out. The kickoff asks for "the last 1–2 years of published applications": 85 % of these families were first published in 2024 or later. Priority years are used because the target and the groups are defined on them |
 | History | 2000–2010 | notebook: 2000–2007, history only | same rule | 569 families (2 of them from 1999). A pair of groups is "new" only against earlier years: the share with a new pair per year is printed, and it should fall over the history years (burn-in) |
 | CPC used for pairs and breadth | main groups, no indexing codes (group ≥ 2000), no section Y | notebook: no indexing codes | differs | Y is the CPC's tagging section, not a technology. Y02E is on most V6 families (share printed): every new group would form a "far" pair with it, and it would add a fake field to originality. Step 3 ignores Y for the same reason |
 | First year of a pair | over all V6 families | notebook: over the sector sample | same | a stricter check on all of PATSTAT is a heavier query (notebook 4.5) |
@@ -57,12 +57,12 @@ The future score asks which firms file today the inventions that will matter tom
 | Metric | average precision, lift, ROC AUC, precision@K and recall@K (K = 10 % of test) | notebook 6.6 | same | rare positives: accuracy rewards "always no" (printed) |
 | Horizon check | the same models with H = 5, on the test years with a complete 5-year window (2019–2020) | kickoff: "5-year later activity" | added | the kickoff measures what happened 5 years after T, notebook 50 uses 3. H = 3 stays the target: it labels all 4 test years (7,343 families, against 2,624 at H = 5). The check shows the result does not depend on it |
 | Extra ingredients (`extras`) | text novelty, hot subfield | kickoff: "text-based novelty", "early filing in hot subfields" | added | the kickoff's forward-looking signals that notebook 50 leaves out. Generality is not added: it needs forward citations, which recent filings do not have (kickoff) |
-| Judging the extras (`validation_years`) | kept if they raise the mean average precision of the logistic regression and the boosted trees on 2017–2018, the models learning on 2011–2016 | earlier version of this step (`66ba006`) | – | the test years are used once, for the final comparison: the claim "the extras help" is not tuned on them |
+| Judging the extras (`validation_years`) | kept if they raise the mean average precision of the logistic regression and the boosted trees on 2017–2018, the models learning on 2011–2016 | earlier version of this step (`66ba006`) | – | the test years play no part in this choice: the claim "the extras help" is not tuned on them |
 | Text novelty method (`text_neighbours`, `text_ngrams`, `text_max_features`) | TF-IDF over words and word pairs, 15,000 terms, 5 nearest earlier abstracts, percentile within the year | notebook 4.6: surprise of a language model, on examples only | differs | the language model needs about a second per abstract on TIP's CPU: 26k abstracts would take hours. TF-IDF similarity is the kickoff's own source (Kelly et al., single words). Word pairs with a 15,000-term cap were the best of 4 variants on the validation years (text check below). Only earlier abstracts, and word weights learnt on them only: no leakage. The prior art grows about 20 times over the years, so the raw value falls with the year (printed): the percentile within the year removes that |
 | Text: missing | the middle of its year (0.5) | – | – | no English abstract in PATSTAT (`tls203`), or fewer than 50 earlier abstracts. The share is printed |
 | Hot subfield method (`hot_window`) | shares of the sector, two 5-year windows before the priority year | tutorial 1, 5.3: growth of a CPC group between two 5-year periods | same idea | only earlier years count (known at filing). Shares instead of counts, because the sector itself grows about 20 times: with counts every group would look hot. Missing (no family in the earlier window, growth undefined as in tutorial 1) = 0, no growth |
 | Baselines | family size at publication, originality alone, random; with the extras' caches also text novelty alone and hot subfield alone | notebook 6.6 | same | if the best model does not beat them, the run warns. Notebook: then use the baseline |
-| Model choice | best average precision on the test years | notebook 6.6 | same | the test years are used once, so the "beats the baseline" claim stays honest |
+| Model choice | best average precision on the test years | notebook 6.6 | same | the winner is picked on the same years that give its 0.294, so that number is slightly optimistic. The claim "beats the baselines" does not depend on the pick: all six models (0.257–0.294) beat the best baseline (0.210) |
 | Explanation | mean \|SHAP\| of the logistic regression | notebook 6.7 (`shap`) | same values | for a linear model the SHAP value is the coefficient × (value − training mean), exactly what `shap.LinearExplainer` gives. Computed directly, without the extra package |
 | Regression (6.8) | not used | notebook: "if your target is continuous" | – | our target is binary |
 | Final model | retrained on train + test | notebook 6.9 | same | the most recent known years are the closest to the newest filings |
@@ -123,7 +123,7 @@ The family and model results are the same in both runs.
 | Baseline: text novelty alone (Kelly et al.) | 0.144 | 0.390 | 0.108 | 0.059 | 0.79 |
 
 - **The models beat the baselines and random.** Among the 10 % of test families the best model flags, 36 % are highly cited, against 18 % at random (lift 1.6). It beats the best of the four literature indicators (hot subfield) by 40 % (0.294 against 0.210).
-- **Text novelty helps both models it was added to**, on years it was not chosen on: the boosted trees gain +0.018, the logistic regression +0.015. The validation gain (+0.010) holds, so it is not luck of the four variants tried.
+- **Text novelty helps both models it was added to**, on years it was not chosen on: the boosted trees gain +0.018, the logistic regression +0.015. The validation gain (+0.010) holds on new years. It is a small gain: without it, the boosted trees would still lead and still beat the baselines.
 - **All models are close.** The signal is in the ingredients, not in the choice of model.
 - **Family size and originality are no better than random.** The notebook's "a family worth more countries is worth more" does not hold on V6: almost every family is filed in one office at publication.
 - **Accuracy would mislead.** "Always no" is right 82 % of the time and finds no highly cited family. The logistic regression cut at 0.5 is right 63 % of the time and finds 726.
@@ -209,7 +209,7 @@ The family and model results are the same in both runs.
 | 8 | `n_groups` | lowers it |
 | 9 | `backward_npl` | raises it |
 
-- Recombination (`new_pair`, `new_pair_far`) and family size add almost nothing. `n_subclasses` adds nothing.
+- Recombination (`new_pair`, `new_pair_far`), `n_subclasses` and family size add almost nothing.
 - **A PCT request lowers the chance, against the notebook's intuition.** PCT families are seldom CN-only, and CN-only families are cited more within 3 years (above). `pct_pub` partly marks the office, not the value: a limitation of citations as the target.
 
 **Newest families.** The top 10 p_future (0.84–0.90, run 5) are:
@@ -218,7 +218,7 @@ The family and model results are the same in both runs.
 - 1 each of Sungrow and Beijing Xiqing Energy
 - 1 with no company applicant
 
-53 % of the newest families have a state firm among their applicants.
+32 % of the newest families have a state firm among their applicants (56 % of those with a company applicant).
 
 **How the shortlist was built (run 1).** Run 1 scored Step 3's 10 largest firms. They are the incumbents of 2010–18, almost all Japanese, Korean or European:
 - 164 of the 176 investable firms with 5+ newest families scored above their average.
@@ -227,7 +227,7 @@ The family and model results are the same in both runs.
 The 15 best investable firms outside the quadrant in run 1 (`future_scores_all.csv`), each checked by hand on 2026-12-09. Co-filed = the share of its 2023–25 families with a state firm among the applicants. The owner comes from company sources; where none was found, from the co-filing and the name (marked *data*).
 
 | Firm | Newest families | Score | Co-filed | Main co-applicant | Owner | Decision |
-|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|
 | CATL (Contemporary Amperex) | 132 | 303 | 1 % | | private, listed | quadrant (partner: too large to buy) |
 | Anhui Yousai Technology | 19 | 282 | 89 % | Three Gorges (16) | private, small listed firm in Wuhu (安徽佑赛科技): a supplier of Three Gorges | quadrant |
 | Shanghai Investigation, Design and Research Institute | 46 | 279 | 26 % | Three Gorges (12) | controlled by China Three Gorges since 2013 | state |
@@ -251,7 +251,7 @@ The 15 best investable firms outside the quadrant in run 1 (`future_scores_all.c
   - Beijing Kedong (NARI)
   - Nanjing SAC (Huadian)
   - China Construction Second Engineering Bureau, PetroChina, CRRC Zhuzhou and China Salt Jintan
-- **What stays open.** Zhongneng Zhixin is unclear: it co-files only with EPPEI. Firms below the 15 best are not checked.
+- **What stayed open in run 1.** Zhongneng Zhixin, which co-files only with EPPEI: settled on 2026-12-15 (below). Firms below the 15 best are not checked one by one.
 - **The 7 private firms join the quadrant through Step 3's shortlist `config/firms_to_score.csv`.**
   - Step 3 can score CATL, Sungrow, Gotion and Delta: they have families in its window 2010–18 (3, 18, 1 and 4).
   - Wanbang, Ginlong and Anhui Yousai filed nothing before 2019. Step 3 prints them as not scored, and they stay in `future_scores_all.csv` only.
@@ -259,7 +259,11 @@ The 15 best investable firms outside the quadrant in run 1 (`future_scores_all.c
 - **Small enough to buy:** Step 5 (`quadrant.large_groups`).
 - **The final model (run 5) changes the 15 best.** Two private firms Step 3 can score enter: Huawei (164, 9 families in 2010–18) and Midea (161, 1 family). Both join the shortlist. Four state firms enter too and are added to `investable.state_firms`: SPIC Huanghe Hydropower, Beijing Smartchip (State Grid), Inner Mongolia Power and Guodian United Power (CHN Energy).
 - **Run 7, with the four state firms out:** Goldwind (Beijing Goldwind, 6 newest families, 1 in 2010–18) becomes 15th and joins the shortlist. It has no controlling shareholder: Xinjiang Wind Power and Three Gorges, both state-owned, hold about 20 % together. China XD (2 firms), CSG EHV (China Southern Power Grid) and Hubei Fangyuan (co-filed 10 of 10 with State Grid) appear just below and are added to `state_firms`. The order of the firms is fixed by their top 3, so adding firms to the quadrant does not change who is in the 15 best. Next in line is NIO (16th).
-- **What is not verified.** The owners of Zhongneng Zhixin, Shandong Hoteam, Xian Topology, Hangzhou Vmhstar and Hainan Jinpan, also in the 15 best, were not established. None has a family in 2010–18, so none can be on the quadrant; but if one were a state firm, NIO (3 families in 2010–18) would move into the 15 best.
+- **Final check of the 15 best (2026-12-15).**
+  - **Zhongneng Zhixin is a state firm:** [a subsidiary controlled by EPPEI](http://www.epise.cn/col/col51035/index.html), [100 % owned by it until 2021](https://finance.sina.com.cn/stock/stockzmt/2021-08-11/doc-ikqciyzm0886623.shtml); Three Gorges Energy and Sifang joined as minority investors in 2022. It is added to `state_firms`, with three state firms just below the 15 best (China Huadian Engineering, the Hunan design institute of China Energy Engineering, Hunan Disaster Prevention: co-filed 5 of 5 with State Grid).
+  - **NIO becomes 15th and joins the shortlist** (6 newest families, 3 in 2010–18). It is private and listed. Its largest shareholder, an Abu Dhabi fund, holds about 17 %; the founder keeps control through shares with more votes.
+  - **Hainan Jinpan is private**, listed in Shanghai and controlled by its founding family. It has no family in 2010–18.
+  - **Not established:** the owners of Shandong Hoteam (possibly linked to Shandong University), Xian Topology and Hangzhou Vmhstar. None has a family in 2010–18, so none can be on the quadrant. Removing one or two of them would not change the shortlist's scored firms either: the next in line, Guandong Midea HVAC and Solax, have no family in 2010–18.
 
 **The quadrant's firms (run 8), top 3, 100 = average firm of the quadrant.**
 
@@ -294,7 +298,7 @@ The 15 best investable firms outside the quadrant in run 1 (`future_scores_all.c
   - NEC, LSIS and Sanyo (absorbed by Panasonic) have no newest family: they no longer file in the sector.
 - **The leaderboard.** CATL and Sungrow are 1st and 2nd on the patent count, the sum and the top 3. General Electric is 1st on the mean and the top decile, on its single family. Panasonic is 6th by patent count and 13th by top 3: it files a lot, but not what gets cited.
 - **The rule-based score disagrees** most on General Electric (375 against 160) and Sungrow (49 against 171). It rewards novelty and growth, the model rewards what was cited.
-- **The investable firms outside the quadrant.** The best are Anhui Yousai (183), Zhongneng Zhixin (152) and Wanbang (152), which Step 3 cannot score.
+- **The investable firms outside the quadrant.** The best are Anhui Yousai (183) and Wanbang (152), which Step 3 cannot score.
 
 **Check: the fallback model.**
 - Run 1 had no xgboost and used `HistGradientBoosting`.

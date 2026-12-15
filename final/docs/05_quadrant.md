@@ -55,6 +55,7 @@ The method is Gartner's Magic Quadrant with patent indicators in place of analys
 - **Huawei** is not listed and is owned by its employees; its revenue alone is about USD 120 bn a year.
 - **Sungrow is not large:** about USD 32 bn, a third of Enel.
 - **Goldwind is not large:** about USD 10–15 bn (the group; Beijing Goldwind is its subsidiary in V6).
+- **NIO is not large:** about USD 7 bn.
 - **Gotion is not large:** about CNY 70 bn (roughly USD 10 bn). Volkswagen is its largest shareholder, with about a fifth after selling 5.3 % in 2026.
 - **Size is not the only hurdle.** Sungrow, Gotion and the Goldwind group are all listed in Shenzhen: a foreign takeover needs Chinese approval, and Volkswagen's stake in Gotion shows that a large minority stake is the realistic form. Step 6 weighs this.
 
@@ -65,6 +66,7 @@ Sources (market values change daily; the order of magnitude is what matters):
 - [Midea](https://companiesmarketcap.com/midea/marketcap/)
 - [Sungrow](https://companiesmarketcap.com/sungrow-power-supply/marketcap/)
 - [Goldwind](https://stockanalysis.com/quote/she/002202/) and [its shareholders](https://filingreader.com/news-wire/shenzhen/2025-05-19/goldwind-tech-reveals-top-shareholders-amid-buyback-plan)
+- [NIO](https://stockanalysis.com/stocks/nio/market-cap/)
 - [Gotion](https://stockanalysis.com/quote/she/002074/market-cap/) and [Volkswagen's stake](https://live.euronext.com/en/financial-news/volkswagen-gotion-deepen-battery-ties-europe-vw-sells-53-stake)
 
 ## Results

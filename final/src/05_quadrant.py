@@ -31,6 +31,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from matplotlib.transforms import Bbox
 
 from common import CONFIG_PATH, load_config
 
@@ -128,22 +129,38 @@ def stability(scores: pd.DataFrame, ranks: pd.DataFrame, future_table: pd.DataFr
 
 
 # --------------------------------------------------------------------------- 3. figure
-def place_labels(ax, fig, points: list[tuple[float, float, str, dict]]) -> None:
-    """Labels next to their bubble, moved to another side when they would overlap a label already placed."""
+def bubble_area(families, largest):
+    """matplotlib's `s` is an area, so it is proportional to the families: twice the families, twice the area."""
+    return 1500 * families / largest
+
+
+def place_labels(ax, fig, points: list[tuple[float, float, float, str, dict]], cut: tuple[float, float]) -> None:
+    """Labels at the edge of their bubble (x, y, radius in points), on the first side where they stay inside the
+    frame and clear of the other labels, the bubbles and the two lines (cut); if there is none, on the right."""
     fig.canvas.draw()
-    renderer = fig.canvas.get_renderer()
+    renderer, frame = fig.canvas.get_renderer(), ax.get_window_extent()
+    px = fig.dpi / 72                                        # points -> pixels
+    bubbles = []
+    for x, y, r, _, _ in points:
+        cx, cy = ax.transData.transform((x, y))
+        bubbles.append(Bbox.from_extents(cx - r * px, cy - r * px, cx + r * px, cy + r * px))
+    cx, cy = ax.transData.transform(cut)
+    lines = [Bbox.from_extents(cx - 1, frame.y0, cx + 1, frame.y1), Bbox.from_extents(frame.x0, cy - 1, frame.x1, cy + 1)]
     placed = []
-    for x, y, text, style in sorted(points, key=lambda p: -p[1]):
-        for dx, dy, ha in [(9, 5, "left"), (9, -12, "left"), (-9, 5, "right"), (-9, -12, "right"),
-                           (9, 18, "left"), (9, -25, "left"), (-9, 18, "right"), (-9, -25, "right")]:
-            t = ax.annotate(text, (x, y), xytext=(dx, dy), textcoords="offset points", ha=ha, **style)
-            box = t.get_window_extent(renderer).expanded(1.05, 1.15)
-            if not any(box.overlaps(b) for b in placed):
+    for x, y, r, text, style in sorted(points, key=lambda p: -p[1]):
+        d = r + 4
+        for dx, dy, ha, va in [(d, 0, "left", "center"), (-d, 0, "right", "center"), (0, d, "center", "bottom"),
+                               (0, -d, "center", "top"), (d, d, "left", "center"), (d, -d, "left", "center"),
+                               (-d, d, "right", "center"), (-d, -d, "right", "center")]:
+            t = ax.annotate(text, (x, y), xytext=(dx, dy), textcoords="offset points", ha=ha, va=va, **style)
+            box = t.get_window_extent(renderer)
+            if (frame.x0 <= box.x0 and box.x1 <= frame.x1 and frame.y0 <= box.y0 and box.y1 <= frame.y1
+                    and not any(box.overlaps(o) for o in placed + bubbles + lines)):
                 placed.append(box)
                 break
             t.remove()
         else:
-            placed.append(ax.annotate(text, (x, y), xytext=(9, 5), textcoords="offset points", **style)
+            placed.append(ax.annotate(text, (x, y), xytext=(d, 0), textcoords="offset points", va="center", **style)
                           .get_window_extent(renderer))
 
 
@@ -161,7 +178,7 @@ def draw(table: pd.DataFrame, cfg=CONFIG, path: Path | None = None) -> None:
         xm, ym = 100.0, 100.0
     fig, ax = plt.subplots(figsize=(11, 7.6))
     padx, pady = (x.max() - x.min()) * 0.12, (y.max() - y.min()) * 0.14
-    ax.set_xlim(x.min() - padx, x.max() + padx)
+    ax.set_xlim(x.min() - padx, x.max() + 2 * padx)                # room for the labels on the right
     ax.set_ylim(y.min() - pady, y.max() + pady * 1.5)
     ax.axvline(xm, color=GREY, lw=0.8)
     ax.axhline(ym, color=GREY, lw=0.8)
@@ -172,7 +189,7 @@ def draw(table: pd.DataFrame, cfg=CONFIG, path: Path | None = None) -> None:
                                  ("Visionaries", x1, y0, "right", "bottom")]:
         ax.text(xx, yy, f" {text} ", ha=ha, va=va, fontsize=12, color=MID, weight="bold")
     colour = table.advice.map({"acquisition target?": ORANGE, "partner?": BLUE}).fillna(NAVY).replace("", NAVY)
-    size = 60 + 1400 * np.sqrt(table.families / table.families.max())
+    size = bubble_area(table.families, table.families.max())
     few = table.few_patents
     for f in table.index:
         ax.scatter(x[f], y[f], s=size[f], color=colour[f], alpha=0.35 if few[f] else 0.75, zorder=3,
@@ -186,14 +203,13 @@ def draw(table: pd.DataFrame, cfg=CONFIG, path: Path | None = None) -> None:
             label += f"\n{table.advice[f]}"
         if f == cfg["recommended"]:
             label = "★ " + label + " (recommended)"
-        points.append((x[f], y[f], label, dict(fontsize=8.5, color=colour[f], zorder=5,
-                                               weight="bold" if f == cfg["recommended"] else "normal")))
-    place_labels(ax, fig, points)
+        points.append((x[f], y[f], np.sqrt(size[f] / np.pi), label, dict(fontsize=8.5, color=colour[f], zorder=5,
+                                                                     weight="bold" if f == cfg["recommended"] else "normal")))
     colours = [ax.scatter([], [], s=80, color=ORANGE, alpha=0.75, label="acquisition target?"),
                ax.scatter([], [], s=80, color=BLUE, alpha=0.75, label="partner? (Challenger, or a large Visionary)"),
                ax.scatter([], [], s=80, color=NAVY, alpha=0.75, label="no first advice"),
                ax.scatter([], [], s=80, color=NAVY, alpha=0.35, hatch="///", label="rests on few patents")]
-    sizes = [ax.scatter([], [], s=60 + 1400 * np.sqrt(k / table.families.max()), color=LIGHT, edgecolor=MID,
+    sizes = [ax.scatter([], [], s=bubble_area(k, table.families.max()), color=LIGHT, edgecolor=MID,
                         label=f"{k} families") for k in (10, 50, 150)]
     first = ax.legend(handles=colours, loc="upper left", bbox_to_anchor=(0, -0.09), ncol=4, frameon=False,
                       fontsize=8.5)
@@ -207,6 +223,7 @@ def draw(table: pd.DataFrame, cfg=CONFIG, path: Path | None = None) -> None:
                  f"{cfg['years'][0]}–{cfg['years'][1]}", loc="left", weight="bold", fontsize=11)
     ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
+    place_labels(ax, fig, points, (xm, ym))                        # last: the positions are final only now
     if path:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(path, dpi=160)

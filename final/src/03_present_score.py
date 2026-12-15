@@ -243,7 +243,7 @@ def compute_indicators(apps, cpc, owners, cites, cfg=CONFIG) -> tuple[pd.DataFra
     firms["volume"] = firms.families / len(fam)                # share of ALL the window's families
     firms["influence"] = per_fam.groupby("firm").influence.mean()
     firms["success"] = judged.groupby("firm").granted.apply(lambda s: (s == "Y").mean())
-    firms["success_n_apps"] = judged.groupby("firm").size()    # decisions the rate rests on
+    firms["success_n_apps"] = judged.groupby("firm").size()    # applications the rate rests on
     firms["globalization"] = per_fam.groupby("firm").offices.mean()
     return firms, left_out
 

@@ -70,6 +70,11 @@ investable:                  # Steps 3-5: only firms Enel can buy or partner wit
     CHINA XD ELECTRIC: China XD Group, China Electrical Equipment Group (central SOE)
     CSG EHV POWER TRANSMISSION: China Southern Power Grid (central SOE)
     HUBEI FANGYUAN DONGLI ELECTRIC POWER SCIENTIFIC RESEARCH: State Grid Hubei (co-filed 10 of 10 with State Grid)
+    # added 2026-12-15, final check of the 15 best (docs/04_future_score.md): the first was among them, the others just below
+    ZHONGNENG ZHIXIN TECHNOLOGY INDUSTRY DEVELOPMENT: controlled by EPPEI, China Energy Engineering group (central SOE)
+    CHINA HUADIAN ENGINEERING: China Huadian group (central SOE)
+    HUNAN ELECTRIC POWER DESIGN INSTITUTE OF CHINA ENERGY EGINEERING: China Energy Engineering group (central SOE)
+    HUNAN DISASTER PREVENTION TECHNOLOGY: State Grid Hunan (co-filed 5 of 5 with State Grid)
 
 present_score:               # Step 3 · src/03_present_score.py · the reason for every value: docs/03_present_score.md
   firms_csv: config/firms_to_score.csv   # the quadrant's firms (Steps 3-5): the 10 largest + Step 4's private candidates
@@ -123,7 +128,8 @@ quadrant:                    # Step 5 · src/05_quadrant.py · notebook 50, sect
      MIDEA,                             # ~90-97 bn USD
      HUAWEI TECHNOLOGIES]               # unlisted, revenue ~120 bn USD a year
     # not large: SUNGROW (~32 bn USD, a third of Enel), HEFEI GUOXUAN HIGH TECH POWER ENERGY (Gotion, ~10 bn USD),
-    #   BEIJING GOLDWIND SCIENCE AND CREATION WINDPOWER EQUIPMENT (Goldwind group, ~10-15 bn USD)
+    #   BEIJING GOLDWIND SCIENCE AND CREATION WINDPOWER EQUIPMENT (Goldwind group, ~10-15 bn USD),
+    #   NIO (~7 bn USD)
   short_names:               # labels on the figure
     CONTEMPORARY AMPEREX TECHNOLOGY: CATL
     HEFEI GUOXUAN HIGH TECH POWER ENERGY: Gotion
@@ -135,6 +141,7 @@ quadrant:                    # Step 5 · src/05_quadrant.py · notebook 50, sect
     NEC: NEC
     HUAWEI TECHNOLOGIES: Huawei
     MIDEA: Midea
+    NIO: NIO
     BEIJING GOLDWIND SCIENCE AND CREATION WINDPOWER EQUIPMENT: Goldwind
 
 recommendation:              # Step 6 (Step 5 highlights it on the quadrant)

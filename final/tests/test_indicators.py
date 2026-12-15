@@ -408,3 +408,7 @@ def test_quadrant_end_to_end(tmp_path):
     assert t.loc["B", "few_patents"] == False and t.loc["D", "few_patents"] == True   # 0 newest = stopped filing
     assert t.stability.between(0, 1).all() and (tmp_path / "q.png").stat().st_size > 0
     assert pd.read_csv(tmp_path / "q_stability.csv", index_col=0).shape == (6, 12)
+
+
+def test_bubble_area_is_proportional_to_the_families():
+    assert mq.bubble_area(50, 200) * 2 == mq.bubble_area(100, 200)

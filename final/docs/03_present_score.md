@@ -48,7 +48,7 @@ The present score ranks the sector's main firms by what has already happened to 
 - **Universities.** Only applicants whose `psn_sector` is exactly COMPANY are kept. This also drops mixed labels such as COMPANY UNIVERSITY.
 - **State firms.** PATSTAT does not say who owns a company: State Grid is tagged COMPANY like Panasonic. A firm is a state firm if:
   1. its label contains STATE GRID, POWER GRID, POWER SUPPLY BUREAU or ELECTRIC POWER RESEARCH, words used only by the Chinese state grids and their branches and institutes. Only the label is read, because some applicant names of private firms contain these words (ABB POWER GRIDS, SUNGROW POWER SUPPLY). POWER SUPPLY alone is not used: it also names private makers (GOODWE POWER SUPPLY TECHNOLOGY);
-  2. or it is in the config list of state groups whose name does not show it, with its owner: NARI, Xuji, Huaneng, KEPCO, PowerChina and others. On 2026-12-09 the state firms found among Step 4's best candidates were added (Three Gorges, State Grid and SOE units, see `docs/04_future_score.md`), and 8 more on 2026-12-14 from its final model.
+  2. or it is in the config list of state groups whose name does not show it, with its owner: NARI, Xuji, Huaneng, KEPCO, PowerChina and others. On 2026-12-09 the state firms found among Step 4's best candidates were added (Three Gorges, State Grid and SOE units, see `docs/04_future_score.md`), and 8 more on 2026-12-14 from its final model, and 4 on 2026-12-15 from the final check.
 - **Effect.** 50 state firms with 620 families are left out (run 9; 34 with 591 before the additions of Step 4) (`present_scores_excluded.csv`). Only State Grid (384 families) would have been among the 10 largest. Excluded firms still count in the sector: in the denominator of volume and in the citation cohorts.
 
 ## Results (run 9)
@@ -77,7 +77,7 @@ Run 9 scores the shortlist `config/firms_to_score.csv`: run 6's 10 largest and 7
 
 - **Same order for the 10 largest.** Run 6's ranking holds, except that LSIS and Hitachi swap. The scores are higher because the 7 small portfolios pull the average down.
 - **The 7 private firms are small in 2010–2018.** Their volume is close to 0, so they rank on the rates of very few families.
-  - Delta Electronics is 8th on 4 families (10 decisions): cited 1.7 times its cohort, 90 % granted.
+  - Delta Electronics is 8th on 4 families (10 applications): cited 1.7 times its cohort, 90 % granted.
   - Sungrow, with 18 families, is the only one above Step 3's own minimum of 10 (`min_families`); Huawei has 9. The shortlist skips that minimum.
   - Goldwind, Gotion and Midea rest on 1 family each. Goldwind is ahead of the other two only because its one application was granted and theirs were not.
   - These rates are fragile, which is the reason for `min_families`. Delta is 1st without volume and 11th without influence. Read them as "small in the past", the Visionary's side of the quadrant.
@@ -93,11 +93,11 @@ Runs 1–4 used the earlier family list (v4) and manual merges in the firm map. 
 - 2019 had been added for coverage, which is not the tutorial's test.
 - The 15th place fell on a tie at 23 families.
 
-Run 6 starts again from the normal way: the 10 largest only, in the same order as run 9 except Hitachi 6th and LSIS 7th. Influence counted most there (37 points between best and worst firm); without it, the ranking correlated 0.67 with ours. No Chinese firm was among the 10: the largest Chinese applicants of 2010–2018 are state firms, and the private ones grew later (CATL 3 families in 2010–2018 and 176 from 2019, Sungrow 19 and 200). Run 7 adds CATL, Sungrow, Gotion and Delta through the shortlist, run 8 Huawei and Midea, run 9 Goldwind (table above).
+Run 6 starts again from the normal way: the 10 largest only, in the same order as run 9 except Hitachi 6th and LSIS 7th. Influence counted most there (37 points between best and worst firm); without it, the ranking correlated 0.67 with ours. No Chinese firm was among the 10: the largest Chinese applicants of 2010–2018 are state firms, and the private ones grew later (inventions: CATL 3 families in 2010–2018 and 170 from 2019, Sungrow 18 and 182). Run 7 adds CATL, Sungrow, Gotion and Delta through the shortlist, run 8 Huawei and Midea, run 9 Goldwind (table above).
 
 ## Outputs
 
-- `present_scores.csv`, one row per scored firm: `families`, `volume`, `influence` (1 = cohort average), `success`, `success_n_apps` (decisions the rate rests on), `globalization`, `score`, `rank`.
+- `present_scores.csv`, one row per scored firm: `families`, `volume`, `influence` (1 = cohort average), `success`, `success_n_apps` (national applications the rate rests on, pending ones included), `globalization`, `score`, `rank`.
 - `present_scores_robustness.csv`: the rank of each firm in each robustness setting.
 - `present_scores_excluded.csv`: each state firm left out, its families in the window and why.
 
