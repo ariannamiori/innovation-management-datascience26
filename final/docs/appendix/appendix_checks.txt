@@ -1,4 +1,4 @@
-=== Section 4 · harmonisation of applicant names ===
+=== Section 5 · harmonisation of applicant names ===
 5,336 psn_name, 6,004 han_name, 17,425 families
 
 Each stage added (firms; gold standard; families of five firms, 0 = no firm with that label):

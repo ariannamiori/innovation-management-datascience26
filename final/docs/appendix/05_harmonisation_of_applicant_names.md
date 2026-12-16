@@ -1,4 +1,4 @@
-### **4. Harmonisation of applicant names**
+### **5. Harmonisation of applicant names**
 
 **Why applicant names must be harmonised**
 

@@ -91,7 +91,7 @@ def harmoniser(changes) -> types.ModuleType:
 
 
 def check_harmonisation() -> None:
-    say("=== Section 4 · harmonisation of applicant names ===")
+    say("=== Section 5 · harmonisation of applicant names ===")
     if not has("firm_names.csv", "firm_name_families.csv"):
         return
     names = pd.read_csv(TABLES / "firm_names.csv")
