@@ -844,7 +844,7 @@ def plot_deck(table: pd.DataFrame, firms: pd.DataFrame, cfg=CONFIG) -> None:
     figures = Path(cfg["figures"])
     figures.mkdir(parents=True, exist_ok=True)
     plot_top10(table, figures / "step4_top10.png")
-    present = pd.read_csv(step3.CONFIG["output_csv"], index_col="firm")
+    present = pd.read_csv(cfg["present_csv"], index_col="firm")
     ranking = pd.DataFrame({"score": firms.future, "families": present.families.reindex(firms.index)})
     step3.plot_scores(ranking, figures / "step4_future_score.png", notes=firms.newest_families)
 
