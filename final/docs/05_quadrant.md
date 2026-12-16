@@ -127,7 +127,8 @@ Final run of Steps 3, 4 and 5 (2026-12-15), cut at the medians (present 105.9, f
   - `quadrant`, `large`, `advice`
   - `few_patents`, `stability`, `other_quadrant`
 - `quadrant_stability.csv`: the quadrant of each firm in each of the 54 settings (`present setting | future setting`).
-- `step5_magic_quadrant.png`: the figure for the deck.
+- `step5_magic_quadrant.png`: the full figure, with the advice under every name.
+- `step5_magic_quadrant_deck.png`: the same quadrant at slide size, for the deck. `--plot` redraws it from the saved `quadrant.csv`.
 
 ## Limitations
 

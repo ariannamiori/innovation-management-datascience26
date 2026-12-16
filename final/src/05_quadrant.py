@@ -20,9 +20,12 @@ Input   outputs/tables/present_scores.csv, present_scores_robustness.csv (Step 3
         bubbles; without them the bubbles use Step 3's families) · config/sector.yaml (quadrant, recommendation)
 Output  outputs/tables/quadrant.csv            one row per firm: scores, families, quadrant, advice, stability
         outputs/tables/quadrant_stability.csv  the quadrant of each firm in every setting
-        outputs/figures/step5_magic_quadrant.png
+        outputs/figures/step5_magic_quadrant.png        the full figure (docs, appendix)
+        outputs/figures/step5_magic_quadrant_deck.png   the same quadrant at slide size, with plain labels
 
-No PATSTAT query: it only reads the outputs of Steps 3 and 4. From final/:  python src/05_quadrant.py
+No PATSTAT query: it only reads the outputs of Steps 3 and 4. From final/:
+    python src/05_quadrant.py
+    python src/05_quadrant.py --plot     # only the slide-sized figure, from the saved quadrant.csv
 """
 from __future__ import annotations
 
@@ -230,6 +233,56 @@ def draw(table: pd.DataFrame, cfg=CONFIG, path: Path | None = None) -> None:
     plt.close(fig)
 
 
+def draw_deck(table: pd.DataFrame, cfg=CONFIG) -> None:
+    """The same quadrant for the slide: drawn at its size there, so the text stays readable, without the advice
+    under every name (the colour says it) and with plain axis names."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    x, y = table.future.astype(float), table.present.astype(float)
+    xm, ym = (x.median(), y.median()) if cfg["split"] == "median" else (100.0, 100.0)
+    fig, ax = plt.subplots(figsize=(5.7, 3.8))
+    ax.set_xlim(-25, x.max() * 1.22)
+    ax.set_ylim(y.min() - 20, y.max() + 24)
+    ax.axvline(xm, color=GREY, lw=0.7)
+    ax.axhline(ym, color=GREY, lw=0.7)
+    for text, xx, yy, ha, va in [("Challengers", 0.01, 0.99, "left", "top"), ("Leaders", 0.99, 0.99, "right", "top"),
+                                 ("Niche players", 0.01, 0.01, "left", "bottom"),
+                                 ("Visionaries", 0.99, 0.01, "right", "bottom")]:
+        ax.text(xx, yy, text, transform=ax.transAxes, ha=ha, va=va, fontsize=9, color=MID, weight="bold")
+    colour = table.advice.map({"acquisition target?": ORANGE, "partner?": BLUE}).fillna(NAVY)
+    size = bubble_area(table.families, table.families.max()) * 0.3
+    points = []
+    for f in table.index:
+        few, best = table.few_patents[f], f == cfg["recommended"]
+        ax.scatter(x[f], y[f], s=size[f], color=colour[f], alpha=0.35 if few else 0.75, zorder=3,
+                   edgecolor=colour[f], linewidth=0.8, hatch="/////" if few else None)
+        if best:
+            ax.scatter(x[f], y[f], s=size[f] * 1.8, facecolor="none", edgecolor=ORANGE, linewidth=1.8, zorder=4)
+        label = cfg["short_names"].get(f, f.title())
+        points.append((x[f], y[f], np.sqrt(size[f] / np.pi) - 1, f"★ {label}" if best else label,
+                       dict(fontsize=8.5, zorder=5, weight="bold" if best or colour[f] == ORANGE else "normal",
+                            color="#A85200" if colour[f] == ORANGE else colour[f])))    # darker orange: readable text
+    handles = [ax.scatter([], [], s=40, color=c, alpha=0.75, label=text)
+               for c, text in [(ORANGE, "possible target"), (BLUE, "possible partner"), (NAVY, "no first advice")]]
+    handles.append(ax.scatter([], [], s=40, color=NAVY, alpha=0.35, hatch="/////", label="few patents"))
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.46, -0.1), ncol=4, frameon=False, fontsize=8,
+              handletextpad=0.1, columnspacing=1.0)
+    ax.set_xlabel("Promise of the new inventions (future score) →", fontsize=8.5)
+    ax.set_ylabel("Strength today (present score) →", fontsize=8.5)
+    ax.set_xticks([])                                              # only the position counts; scores: quadrant.csv
+    ax.set_yticks([])
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout(pad=0.3)
+    place_labels(ax, fig, points, (xm, ym))
+    path = Path(cfg["figure"])
+    path = path.with_name(path.stem + "_deck.png")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=300)
+    plt.close(fig)
+    print(f"Figure saved to {path}")
+
+
 # --------------------------------------------------------------------------- main
 def main(cfg=CONFIG) -> pd.DataFrame:
     scores = load_scores(cfg)
@@ -268,6 +321,7 @@ def main(cfg=CONFIG) -> pd.DataFrame:
     settings.set_axis([f"{p} | {f}" for p, f in settings.columns], axis=1).to_csv(
         path.with_name(path.stem + "_stability.csv"))
     draw(table, cfg, cfg["figure"])
+    draw_deck(table, cfg)
     print(f"\nSaved: {path}, {path.stem}_stability.csv, {cfg['figure']}")
     return table
 
@@ -275,4 +329,10 @@ def main(cfg=CONFIG) -> pd.DataFrame:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Step 5 · Magic Quadrant. Parameters from config/sector.yaml.")
     parser.add_argument("--config", default=CONFIG_PATH)
-    main(build_config(parser.parse_args().config))
+    parser.add_argument("--plot", action="store_true", help="only redraw the slide-sized figure from quadrant.csv")
+    args = parser.parse_args()
+    cfg = build_config(args.config)
+    if args.plot:
+        draw_deck(pd.read_csv(cfg["output_csv"], index_col="firm").fillna({"advice": ""}), cfg)
+    else:
+        main(cfg)

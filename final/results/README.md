@@ -8,7 +8,8 @@ A copy of the final run on TIP (PATSTAT PROD). No script writes to this folder. 
 |---|---|---|
 | `quadrant.csv` | one row per firm (18): both scores, families, quadrant, first advice, stability | `docs/05_quadrant.md` |
 | `quadrant_stability.csv` | the quadrant of each firm in each of the 54 settings | `docs/05_quadrant.md` |
-| `step5_magic_quadrant.png` | the figure for the deck | `docs/05_quadrant.md` |
+| `step5_magic_quadrant.png` | the full figure (docs, appendix) | `docs/05_quadrant.md` |
+| `step5_magic_quadrant_deck.png` | the same quadrant at slide size, for the deck, drawn from `quadrant.csv` (added 2026-12-16, results unchanged) | `docs/05_quadrant.md` |
 | `present_scores.csv` | Step 3: the four indicators, score, rank | `docs/03_present_score.md` |
 | `step3_present_score.png` | the ranking as a bar chart, drawn from `present_scores.csv` (added 2026-12-16, scores unchanged) | `docs/03_present_score.md` |
 | `present_scores_robustness.csv`, `present_scores_excluded.csv` | ranks under other settings · state firms left out, and why | `docs/03_present_score.md` |
