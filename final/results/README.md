@@ -16,6 +16,7 @@ A copy of the final run on TIP (PATSTAT PROD). No script writes to this folder. 
 | `future_scores_all.csv` | every investable firm with 5 or more families in 2023–25 | `docs/04_future_score.md` |
 | `future_scores_evaluation.csv`, `_extras`, `_horizons`, `_text_check` | the tests of the model | `docs/04_future_score.md` |
 | `step4_precision_recall.png`, `step4_importance.png` | figures of the model | `docs/04_future_score.md` |
+| `step4_top10.png`, `step4_future_score.png` | the model against single indicators and a random pick · the future ranking; drawn from the CSV files (added 2026-12-16, scores unchanged) | `docs/04_future_score.md` |
 | `run_step3.txt`, `run_step4.txt`, `run_step5.txt` | everything the final run printed | |
 
 **Before quoting a firm, read its `few_patents` and `stability` columns.** "acquisition target?" and "partner?" are first hints from the position on the quadrant; the decision is Step 6.

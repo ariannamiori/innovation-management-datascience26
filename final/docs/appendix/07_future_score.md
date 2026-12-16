@@ -172,6 +172,12 @@ Finally, we measured the share of highly cited families among the 10% ranked hig
 
 We selected the boosted trees with text novelty, which obtained the highest average precision. Among the families it ranks highest, 36.4% became highly cited, compared with 18.4% in a random selection.
 
+The following figure shows the same comparison for every possible cut-off and not only for the top 10%:
+
+![Precision and recall of the models and the single indicators on the test years](https://raw.githubusercontent.com/ariannamiori/innovation-management-datascience26/main/final/results/step4_precision_recall.png)
+
+A higher line indicates that a larger share of the selected families became highly cited. The continuous lines represent the models, the dashed lines the individual indicators and the dotted line a random selection. The lines of the models remain above the random selection. Among the individual indicators, only hot subfield is clearly above it, and only for the families ranked highest. At the far left, the values are unstable because they are based on very few families.
+
 All models performed better than all individual indicators. The improvement provided by text novelty was also confirmed on the test years, for both models to which it was added.
 
 The predictive ability nevertheless remains moderate. The model can identify groups of families with a higher probability of success, but it cannot reliably predict the future of an individual patent.

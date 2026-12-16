@@ -26,10 +26,12 @@ Output  outputs/tables/future_scores.csv             the quadrant's firms: both 
         outputs/tables/future_scores_horizons.csv    average precision at H = 3 and H = 5 (kickoff: 5 years)
         outputs/tables/future_scores_extras.csv      the extra ingredients on the validation years
         outputs/figures/step4_precision_recall.png, step4_importance.png
+        outputs/figures/step4_top10.png, step4_future_score.png   the two simple figures for the deck
 
 From final/:
     python src/04_future_score.py            # on TIP the first time (builds the cache), then anywhere
     python src/04_future_score.py --build    # rebuild the cache from PATSTAT
+    python src/04_future_score.py --plot     # only the two deck figures, from the saved results (no cache needed)
 """
 from __future__ import annotations
 
@@ -809,6 +811,44 @@ def plot_importance(imp: pd.DataFrame, path: Path) -> None:
     plt.close(fig)
 
 
+DECK_NAMES = {"Baseline: hot subfield alone": "Fast-growing\ntechnology", "Random ranking": "Random pick",
+              "Baseline: originality alone": "Originality", "Baseline: family size at publication": "Number of\noffices",
+              "Baseline: text novelty alone (Kelly et al.)": "New wording"}       # plain names for the deck
+
+
+def plot_top10(table: pd.DataFrame, path: Path) -> None:
+    """Share of highly cited families among the 10% each ranking puts first (precision_at_k of the evaluation
+    table): the selected model against the single indicators and a random pick. The other models are in
+    step4_precision_recall.png."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    best = table.index[table.best][0]
+    s = table.precision_at_k.loc[[best, *DECK_NAMES]].rename({best: "Our model", **DECK_NAMES}).sort_values()
+    colour = {"Our model": ORANGE, "Random pick": MID}
+    fig, ax = plt.subplots(figsize=(5.5, 3.6))                 # its size on the slide, so the text stays readable
+    ax.barh(s.index, s.values, color=[colour.get(n, BLUE) for n in s.index], height=0.66)
+    for i, v in enumerate(s):
+        ax.text(v + 0.005, i, f"{v:.0%}", va="center", fontsize=11, weight="bold")
+    ax.set_xticks([])                                          # every bar carries its value
+    ax.tick_params(length=0, labelsize=10.5)
+    ax.spines[["top", "right", "bottom"]].set_visible(False)
+    fig.tight_layout(pad=0.3)
+    fig.savefig(path, dpi=300)
+    plt.close(fig)
+
+
+def plot_deck(table: pd.DataFrame, firms: pd.DataFrame, cfg=CONFIG) -> None:
+    """The two simple figures of the deck: does the model work, and the ranking (Step 3's figure, with the number
+    of newest families behind each score in brackets)."""
+    figures = Path(cfg["figures"])
+    figures.mkdir(parents=True, exist_ok=True)
+    plot_top10(table, figures / "step4_top10.png")
+    present = pd.read_csv(step3.CONFIG["output_csv"], index_col="firm")
+    ranking = pd.DataFrame({"score": firms.future, "families": present.families.reindex(firms.index)})
+    step3.plot_scores(ranking, figures / "step4_future_score.png", notes=firms.newest_families)
+
+
 # --------------------------------------------------------------------------- main
 def main(cfg=CONFIG, build: bool = False, text_only: bool = False) -> None:
     feat, fam_firm = load_or_build(cfg, build)
@@ -837,7 +877,8 @@ def main(cfg=CONFIG, build: bool = False, text_only: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     out.round(4).to_csv(path)
     all_firms.round(4).to_csv(path.with_name(path.stem + "_all.csv"))
-    m["table"].assign(best=lambda t: t.index == m["best"]).round(4).to_csv(path.with_name(path.stem + "_evaluation.csv"))
+    table = m["table"].assign(best=lambda t: t.index == m["best"])
+    table.round(4).to_csv(path.with_name(path.stem + "_evaluation.csv"))
     horizons.to_csv(path.with_name(path.stem + "_horizons.csv"))
     if len(extras_table):
         extras_table.to_csv(path.with_name(path.stem + "_extras.csv"))
@@ -846,6 +887,7 @@ def main(cfg=CONFIG, build: bool = False, text_only: bool = False) -> None:
     plot_curves(m["y_test"], m["rankings"], [n for n in m["rankings"] if not n.startswith("Baseline")],
                 figures / "step4_precision_recall.png")
     plot_importance(m["importance"], figures / "step4_importance.png")
+    plot_deck(table, out, cfg)
     print(f"\nSaved: {path}, _all, _evaluation; figures in {figures}")
 
 
@@ -857,8 +899,14 @@ if __name__ == "__main__":
     parser.add_argument("--build", action="store_true", help="rebuild the cache from PATSTAT (TIP only)")
     parser.add_argument("--text-check", action="store_true",
                         help="only compare text novelty from words and word pairs (needs step4_abstracts.csv)")
+    parser.add_argument("--plot", action="store_true", help="only redraw the two deck figures from the saved results")
     args = parser.parse_args()
     cfg = build_config(args.config)
     if args.env:
         cfg["env"] = args.env
-    main(cfg, args.build, args.text_check)
+    if args.plot:
+        out = Path(cfg["output_csv"])
+        plot_deck(pd.read_csv(out.with_name(out.stem + "_evaluation.csv"), index_col=0),
+                  pd.read_csv(out, index_col="firm"), cfg)
+    else:
+        main(cfg, args.build, args.text_check)

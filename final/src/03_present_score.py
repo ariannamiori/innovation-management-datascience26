@@ -317,9 +317,10 @@ def robustness(firms: pd.DataFrame, cfg=CONFIG) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------- 6. figure
-def plot_scores(firms: pd.DataFrame, path: Path, cfg=CONFIG) -> None:
-    """The ranking as bars. Blue = the largest firms of the window (n_firms), orange = the firms the shortlist
-    adds because they grew after the window (docs/03_present_score.md)."""
+def plot_scores(firms: pd.DataFrame, path: Path, cfg=CONFIG, notes: pd.Series | None = None) -> None:
+    """The ranking as bars (columns score and families). Blue = the largest firms of the window (n_firms), orange =
+    the firms the shortlist adds because they grew after the window (docs/03_present_score.md).
+    notes: a number per firm, in brackets after its score (Step 4: the newest families)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -331,7 +332,10 @@ def plot_scores(firms: pd.DataFrame, path: Path, cfg=CONFIG) -> None:
                                 ("Recently growing", ORANGE, ~t.index.isin(largest))]:
         ax.barh(np.flatnonzero(keep), t.score[keep], color=colour, height=0.72, label=label)
     for i, v in enumerate(t.score):
-        ax.text(v + 1.5, i, f"{v:.0f}", va="center", fontsize=8.5, weight="bold")
+        value = ax.text(v + 1.5, i, f"{v:.0f}", va="center", fontsize=8.5, weight="bold")
+        if notes is not None:
+            ax.annotate(f" ({notes[t.index[i]]:.0f})", (1, 0.5), xycoords=value, va="center", fontsize=8.5,
+                        color="#4A5A6A")
     ax.set_yticks(range(len(t)), names, fontsize=9)
     ax.set_ylim(-0.6, len(t) - 0.4)
     ax.set_xticks([])                                          # every bar carries its value

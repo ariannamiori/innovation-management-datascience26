@@ -341,7 +341,8 @@ Each one is to be tried only on validation years inside the training years, so t
 - `future_scores_horizons.csv`: average precision at H = 3 and H = 5 on the test years with a complete 5-year window.
 - `future_scores_extras.csv`: average precision on the validation years with notebook 50's ingredients, with each extra, and with both.
 - `future_scores_text_check.csv` (`--text-check` only): the four text variants on the validation years.
-- `step4_precision_recall.png`, `step4_importance.png`: figures for the deck and the appendix.
+- `step4_precision_recall.png`, `step4_importance.png`: figures for the appendix.
+- `step4_top10.png`, `step4_future_score.png`: the two simple figures for the deck. `--plot` redraws them from the saved results, without the cache.
 - Cache (not in git):
   - `step4_families.csv`: one row per family, with its ingredients, `cn_only`, `y02e` and the citations at H = 3 and 5
   - `step4_family_firms.csv`: family → firm, companies only
