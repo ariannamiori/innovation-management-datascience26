@@ -15,10 +15,12 @@ Input   config/sector.yaml (families_csv, investable, present_score, competition
 Output  outputs/tables/present_scores.csv             one row per scored firm
         outputs/tables/present_scores_robustness.csv  rank of each firm under the other settings
         outputs/tables/present_scores_excluded.csv    state firms left out, with their families and why
+        outputs/figures/step3_present_score.png       the ranking as a bar chart
 
 Runs on TIP (needs epo.tipdata), from final/:
     python src/03_present_score.py
     python src/03_present_score.py --volume log       # one-off variant, the config is unchanged
+    python src/03_present_score.py --plot             # only the figure, from the saved scores (works without TIP)
 """
 from __future__ import annotations
 
@@ -32,7 +34,9 @@ from common import CONFIG_PATH, load_config
 from harmonize_firms import firm_of          # psn_name -> firm (docs/harmonize_firms.md)
 
 ROOT = CONFIG_PATH.parents[1]                # final/: the paths in the config are relative to it
+ORANGE, BLUE = "#EF7B00", "#4F7CA3"          # notebook 50 colours, as in Steps 4 and 5
 INDICATORS = ["volume", "influence", "success", "globalization"]
+FIGURE = ROOT / "outputs" / "figures" / "step3_present_score.png"
 TUTORIAL_WEIGHTS = {                         # tutorial 4, section 9: the other weights of the robustness check
     "impact first": {"influence": 0.40, "globalization": 0.25, "success": 0.20, "volume": 0.15},
     "size first": {"influence": 0.15, "globalization": 0.25, "success": 0.20, "volume": 0.40},
@@ -48,6 +52,7 @@ def build_config(path: str | Path = CONFIG_PATH) -> dict:
         firms_csv=ROOT / p["firms_csv"] if p.get("firms_csv") else None,
         env=y["patstat"]["env"], chunk=y["patstat"]["chunk"],
         n_firms=comp["n_firms_to_score"], min_families=comp["min_families"],
+        short_names=y["quadrant"]["short_names"] or {},      # labels on the figure, as in Step 5
         sector=inv["sector"], state_words=inv["state_words"], state_firms=inv["state_firms"] or {},
         **{k: p[k] for k in ["window", "last_citation_year", "citation_window", "min_cohort", "keep_ipr",
                              "log_volume", "weights", "method"]},
@@ -311,6 +316,39 @@ def robustness(firms: pd.DataFrame, cfg=CONFIG) -> pd.DataFrame:
     return ranks
 
 
+# --------------------------------------------------------------------------- 6. figure
+def plot_scores(firms: pd.DataFrame, path: Path, cfg=CONFIG, notes: pd.Series | None = None) -> None:
+    """The ranking as bars (columns score and families). Blue = the largest firms of the window (n_firms), orange =
+    the firms the shortlist adds because they grew after the window (docs/03_present_score.md).
+    notes: a number per firm, in brackets after its score (Step 4: the newest families)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    t = firms.sort_values("score")                             # barh draws from the bottom: the best firm on top
+    largest = set(firms.families.nlargest(cfg["n_firms"]).index)
+    names = [cfg["short_names"].get(f, f.title()) for f in t.index]
+    fig, ax = plt.subplots(figsize=(5.5, 3.6))                 # its size on the slide, so the text stays readable
+    for label, colour, keep in [("Established", BLUE, t.index.isin(largest)),
+                                ("Recently growing", ORANGE, ~t.index.isin(largest))]:
+        ax.barh(np.flatnonzero(keep), t.score[keep], color=colour, height=0.72, label=label)
+    for i, v in enumerate(t.score):
+        value = ax.text(v + 1.5, i, f"{v:.0f}", va="center", fontsize=8.5, weight="bold")
+        if notes is not None:
+            ax.annotate(f" ({notes[t.index[i]]:.0f})", (1, 0.5), xycoords=value, va="center", fontsize=8.5,
+                        color="#4A5A6A")
+    ax.set_yticks(range(len(t)), names, fontsize=9)
+    ax.set_ylim(-0.6, len(t) - 0.4)
+    ax.set_xticks([])                                          # every bar carries its value
+    ax.tick_params(length=0)
+    ax.spines[["top", "right", "bottom"]].set_visible(False)
+    ax.legend(frameon=False, fontsize=9, loc="lower right")
+    fig.tight_layout(pad=0.3)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=300)
+    plt.close(fig)
+    print(f"Figure saved to {path}")
+
+
 def main(cfg=CONFIG):
     apps, cpc, owners, cites = fetch_from_patstat(load_family_ids(cfg["input_csv"]), cfg["env"])
     indicators, left_out = compute_indicators(apps, cpc, owners, cites, cfg)
@@ -325,6 +363,7 @@ def main(cfg=CONFIG):
     left_out.to_csv(out.with_name(out.stem + "_excluded.csv"))
     print(f"\nPresent score ({cfg['method']}), saved to {out}:")
     print(firms.round(3).to_string())
+    plot_scores(firms, FIGURE, cfg)
 
 
 if __name__ == "__main__":
@@ -334,6 +373,7 @@ if __name__ == "__main__":
     parser.add_argument("--env", choices=["TEST", "PROD"])
     parser.add_argument("--window", nargs=2, type=int, metavar=("FROM", "TO"))
     parser.add_argument("--volume", choices=["log", "linear"])
+    parser.add_argument("--plot", action="store_true", help="only redraw the figure from the saved scores")
     args = parser.parse_args()
     cfg = build_config(args.config)
     if args.env:
@@ -342,4 +382,7 @@ if __name__ == "__main__":
         cfg["window"] = args.window
     if args.volume:
         cfg["log_volume"] = args.volume == "log"
-    main(cfg)
+    if args.plot:
+        plot_scores(pd.read_csv(cfg["output_csv"], index_col="firm"), FIGURE, cfg)
+    else:
+        main(cfg)

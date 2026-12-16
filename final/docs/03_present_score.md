@@ -103,6 +103,7 @@ Run 6 starts again from the normal way: the 10 largest only, in the same order a
 - `present_scores.csv`, one row per scored firm: `families`, `volume`, `influence` (1 = cohort average), `success`, `success_n_apps` (national applications the rate rests on, pending ones included), `globalization`, `score`, `rank`.
 - `present_scores_robustness.csv`: the rank of each firm in each robustness setting.
 - `present_scores_excluded.csv`: each state firm left out, its families in the window and why.
+- `outputs/figures/step3_present_score.png`: the ranking as a bar chart, for the deck. Blue = the 10 largest firms, orange = the 8 recently growing ones. `--plot` redraws it from the saved scores, without PATSTAT.
 
 ## Limitations
 

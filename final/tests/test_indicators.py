@@ -337,8 +337,8 @@ def test_future_score_end_to_end_on_synthetic_data(tmp_path):
         tmp_path / "step4_groups.csv", index=False)
     feat.to_csv(tmp_path / "step4_families.csv")
     fam_firm.to_csv(tmp_path / "step4_family_firms.csv", index=False)
-    pd.DataFrame({"firm": ["A", "B", "C", "OLD"], "score": [120, 100, 90, 80]}).to_csv(tmp_path / "present.csv",
-                                                                                       index=False)
+    pd.DataFrame({"firm": ["A", "B", "C", "OLD"], "score": [120, 100, 90, 80],
+                  "families": [40, 30, 20, 10]}).to_csv(tmp_path / "present.csv", index=False)
     cfg = {**fs.CONFIG, "cache": tmp_path / "step4_families.csv", "present_csv": tmp_path / "present.csv",
            "output_csv": tmp_path / "future_scores.csv", "figures": tmp_path, "state_words": ["STATE GRID"]}
     fs.main(cfg)
@@ -351,6 +351,7 @@ def test_future_score_end_to_end_on_synthetic_data(tmp_path):
     ev = pd.read_csv(tmp_path / "future_scores_evaluation.csv", index_col=0)
     assert ev.best.sum() == 1 and "Random ranking" in ev.index and ev.average_precision.between(0, 1).all()
     assert (tmp_path / "step4_precision_recall.png").stat().st_size > 0
+    assert (tmp_path / "step4_top10.png").exists() and (tmp_path / "step4_future_score.png").exists()
     extras = pd.read_csv(tmp_path / "future_scores_extras.csv", index_col=0)
     assert {"notebook 50", "+ text_novelty", "+ hot_subfield"} <= set(extras.index)
     assert set(pd.read_csv(tmp_path / "future_scores_horizons.csv", index_col=0).columns) == {"H = 3", "H = 5"}
