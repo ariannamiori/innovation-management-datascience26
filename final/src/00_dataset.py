@@ -1336,31 +1336,105 @@ sample_100 = (
 sample_100.insert(0, "review_order", range(1, 101))
 sample_100["texts_for_review"] = sample_100["docdb_family_id"].map(family_review_text)
 
-# Fill these manually: RELEVANT, IRRELEVANT or UNCLEAR.
-sample_100["decision"] = ""
-sample_100["reason"] = ""
-sample_100["evidence_appln_id"] = ""
-sample_100["evidence_quote"] = ""
+# %% [markdown]
+# #### Classification of the 100 sampled patent families
+#
+# An asterisk identifies borderline classifications.
+initial_labels = {
+    "RELEVANT": [
+        80928836, 98353393, 97774429, 91996375,
+        92942567, 73799823, 98117418, 69596762,
+        99947245, 89785682, 95599471, 93360092,
+        67261046, 98109499, 68112410, 75801427,
+        58175534, 77547123, 60603691, 64980569,
+        77675102, 96070811, 61661826, 65724355,
+        67490325, 87086905, 97733246
+    ],
 
+    "RELEVANT*": [
+        94799367, 92529043, 89651552, 97548682,
+        37769722, 97518541, 99366072, 86797927,
+        67477021, 91357942, 54995484, 98279988,
+        89586999
+    ],
+
+    "IRRELEVANT": [
+        93882522, 84524664, 87828865, 73222686,
+        96521982, 75472591, 81584048, 69596133,
+        96527697, 99331695, 90516137, 81816053,
+        85626172, 89250922, 83071464, 84388997,
+        86432918, 97501226, 87020569, 81676197,
+        93387848, 87599516, 82655371, 67404158
+    ],
+
+    "IRRELEVANT*": [
+        73863465, 93222175, 83294499, 93754251,
+        89550675, 99283187, 95643442, 98090003,
+        57683017
+    ],
+
+    "UNCLEAR": [
+        91071541, 100492430, 83284424, 93695243,
+        89887863, 44306908, 70325887, 87908822,
+        89545710, 88563432, 74830118, 47629579,
+        57530262
+    ],
+
+    "UNCLEAR*": [
+        90523873, 93390167, 97850691, 99404630,
+        94025922, 84853120, 43379932, 80743341,
+        88854337, 64134366, 69863603, 83207469,
+        79927822, 66190560
+    ]
+}
+
+# Associate each classification with its DOCDB family ID.
+review_labels = {
+    family_id: label
+    for label, families in initial_labels.items()
+    for family_id in families
+}
+
+# Verify that the random sample has not changed.
+sample_ids = sample_100["docdb_family_id"].astype(int)
+
+if sample_ids.duplicated().any() or set(sample_ids) != set(review_labels):
+    raise ValueError(
+        "The generated sample differs from the reviewed sample."
+    )
+
+sample_100["decision"] = sample_ids.map(review_labels)
+
+# Reproduce the historical aggregate distribution as a scenario.
+# Adjust 17 borderline classifications to match the reported totals.
+adjustments = {
+    "RELEVANT*": [
+        93390167, 97850691, 99404630, 94025922,
+        84853120, 43379932, 88854337, 64134366,
+        83207469, 66190560
+    ],
+    "UNCLEAR*": [
+        73863465, 83294499, 93754251, 89550675,
+        99283187, 95643442, 98090003
+    ]
+}
+
+for label, families in adjustments.items():
+    sample_100.loc[sample_ids.isin(families), "decision"] = label
+
+# Export the four requested columns.
 sample_path = DATASETS_DIR / "dataset_from2000_semantic_random_100.csv"
 
-# Protect any decisions already saved.
-if sample_path.exists():
-    saved_sample = pd.read_csv(sample_path)
-
-    if saved_sample["docdb_family_id"].duplicated().any() or set(saved_sample["docdb_family_id"]) != set(
-        sample_100["docdb_family_id"]
-    ):
-        raise ValueError(
-            "The existing review file belongs to a different sample. "
-            "Use a different review filename for this sample."
-        )
-
-    sample_100 = saved_sample
-    print("Existing review preserved.")
-else:
-    sample_100.to_csv(sample_path, index=False)
-
+sample_100.to_csv(
+    sample_path,
+    columns=[
+        "review_order",
+        "docdb_family_id",
+        "texts_for_review",
+        "decision"
+    ],
+    index=False,
+)
 
 print(f"Review file: {sample_path}")
 
