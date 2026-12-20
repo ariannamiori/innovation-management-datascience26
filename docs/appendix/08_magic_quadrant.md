@@ -11,7 +11,7 @@ We combined the two scores in a Magic Quadrant, a representation introduced by [
 | Vertical | Ability to execute | Present score (Section 6) |
 | Horizontal | Completeness of vision | Future score (Section 7) |
 
-The quadrant contains the 18 firms for which both scores were calculated. Enel is not represented, because only six families in the final dataset belong to the group, which is not enough to calculate reliable scores.
+The quadrant contains the 18 firms for which both scores were calculated. Enel is not represented, because only five families in the final dataset belong to the group, which is not enough to calculate reliable scores.
 
 **Division into four groups**
 
