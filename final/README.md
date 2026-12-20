@@ -32,9 +32,9 @@ python run_all.py
 | `python run_all.py` | Runs harmonisation and Steps 1–6 from the cleaned extract, then the appendix checks and the tests |
 | `python run_all.py --step0` | Rebuilds the extract from PATSTAT first (Step 0; slow) |
 | `python run_all.py --steps 3 4 5` | Runs only the steps you name |
-| `python run_all.py --list` | Lists the steps, their scripts and which ones are not added yet |
+| `python run_all.py --list` | Lists the steps, their scripts and whether they are ready |
 
-`run_all.py` skips a step whose script is still a placeholder, prints a message and carries on. No later step depends on a missing one: for example, Step 3 reads its companies from `config/firms_to_score.csv`.
+The run stops at the first step that fails, because later steps read the outputs of earlier ones. Step 3 reads its companies from `config/firms_to_score.csv`.
 
 A run writes to `outputs/`, which is not in Git. The results of the submitted run are in [`results/`](results/README.md).
 
@@ -48,13 +48,13 @@ A run writes to `outputs/`, which is not in Git. The results of the submitted ru
 | Step | Script | Runs on | Main output | Explained in |
 |---|---|---|---|---|
 | 0 · Dataset | `src/00_dataset.py` | TIP | the cleaned extract: one row per patent family | appendix 1–3 |
-| 1 · Sector description | second part of `src/00_dataset.py` (from "Inspect the dataset") | TIP | volume, growth, technology mix, filing offices, applicant countries | appendix 4 |
+| 1 · Sector description | `src/01_description.py` | TIP | `step1/`: volume, growth, technology mix, filing offices, applicant countries | appendix 4 |
 | Harmonisation | `src/export_firm_names.py`, then `src/harmonize_firms.py` | TIP, then anywhere | `outputs/tables/firm_map.csv`: applicant name → company | `docs/harmonize_firms.md`, appendix 5 |
-| 2 · Competition | `src/02_competition.py` | TIP | concentration, entry, growing subfields | *placeholder* |
+| 2 · Competition | `src/02_competition.py` | TIP | `step2/`: top applicants, concentration, entry and exit, growing subfields, Enel's own profile | top of the script |
 | 3 · Present score | `src/03_present_score.py` | TIP | `present_scores.csv`, `step3_present_score.png` | `docs/03_present_score.md`, appendix 6 |
 | 4 · Future score | `src/04_future_score.py` | TIP the first time (builds a cache), then anywhere | `future_scores.csv`, `step4_*.png` | `docs/04_future_score.md`, appendix 7 |
 | 5 · Magic Quadrant | `src/05_quadrant.py` | anywhere | `quadrant.csv`, `step5_magic_quadrant*.png` | `docs/05_quadrant.md`, appendix 8 |
-| 6 · Recommendation | `src/06_recommendation.py` | TIP | evidence on the recommended company | *placeholder* |
+| 6 · Recommendation | `src/06_recommendation.py` | TIP | `core_signals.csv`: scope, size, experience and new combinations of the compared companies | top of the script |
 | Appendix checks | `src/appendix_checks.py` | anywhere (some parts need the TIP caches) | `docs/appendix/appendix_checks.txt` | appendix 5–8 |
 
 The PEST analysis (Step 2) is desk research with cited sources. It is in the deck and the appendix and has no code.
@@ -65,24 +65,13 @@ Each script describes its inputs, outputs and options at the top of the file. Ha
 
 <!-- Delete this section once everything is in. -->
 
-- [ ] **Step 1:** decide whether it stays the second part of `00_dataset.py` or moves to `src/01_description.py` (currently a placeholder).
-- [ ] **Step 2:** move `tutorial_1/tut1_nevena/step2_competitive_landscape.py` into `src/02_competition.py`.
-- [ ] **Step 6:** move `tutorial_1/tut1_nevena/06_core_signals.py` into `src/06_recommendation.py`. Its file paths (`/home/jovyan/...`) and its list of companies should come from `config/sector.yaml`.
-- [ ] **Step 0 output paths:** Step 0 writes `dataset.csv`, `supporting/`, `figures/` and `tables/` in the folder it runs from, but Steps 3–5 read `data/dataset_V6.csv` (config `families_csv`). Step 0 should write to `data/` and `outputs/`.
+- [ ] **Full run on TIP:** run `python run_all.py` once from start to end. Steps 1, 2 and 6 were moved into `src/` and have not run on TIP from there yet.
+- [ ] **Slide 5 figure:** Step 1 draws the technology mix of all subclasses for 2000–2025. If the H02J figure on the slide (2015–2022) was made elsewhere, add its code to `src/01_description.py`.
+- [ ] **Companies of Step 6 in the config:** move the list in the CONFIG block of `06_recommendation.py` to `config/sector.yaml`.
 - [ ] **Step 0 query in the config:** move the CPC codes and keywords from `00_dataset.py` to `config/sector.yaml`. The kickoff asks for query, windows and weights in one file.
-- [ ] **Step 0 validation file:** commit the hand-labelled sample of 100 families (`supporting/dataset_from2000_semantic_random_100.csv`), because the precision cannot be reproduced without it.
-- [ ] **requirements.txt:** add `sentence-transformers`, `tqdm` and `requests`, which Step 0 uses.
+- [ ] **Step 0 validation file:** commit the hand-labelled sample of 100 families (`dataset_from2000_semantic_random_100.csv`; Step 0 reads it from `outputs/step0/supporting/`), because the precision cannot be reproduced without it.
 - [ ] **Data:** add the data dictionary and a small sample of the extract (see [Data](#data)).
 - [ ] **Shared helpers:** remove the unused stubs in `src/common.py`, or fill them in.
-- [ ] **run_all.py:** write it, as described in [Run everything](#run-everything).
-
-### Adding a step
-
-1. Put the script in `src/` under the step's number, e.g. `src/02_competition.py`. Replace the placeholder; don't add a second file. `run_all.py` finds the script by that name.
-2. Read paths and parameters from `config/sector.yaml` with `common.load_config()`, so that nothing is hard-coded.
-3. Write tables to `outputs/tables/` and figures to `outputs/figures/`, with names that start with the step (`step2_...`).
-4. Add unit tests to `tests/` for each indicator function, on small hand-made data with known answers (kickoff).
-5. Run it once from `final/` with `python src/02_competition.py`, then with `python run_all.py --steps 2`.
 
 ## Data
 
@@ -102,7 +91,7 @@ The repository is public, so PATSTAT extracts stay on TIP and are not committed.
 
 ## Configuration
 
-Every choice lives in `config/sector.yaml`, with a comment on its reason. This includes the PATSTAT environment, the time windows, the rule for which companies Enel can buy or partner with, and the indicator weights. Change a value there rather than in a script.
+The choices of harmonisation and Steps 3–5 live in `config/sector.yaml`, with a comment on their reason: the PATSTAT environment, the time windows, the rule for which companies Enel can buy or partner with, and the indicator weights. The path of the dataset, which every step reads, is there too. Steps 0, 1, 2 and 6 keep their other choices near the top of their script.
 
 ## Tests
 
@@ -122,7 +111,7 @@ They run without TIP.
 ```
 final/
 ├── README.md
-├── run_all.py            one command for the whole pipeline (to be added)
+├── run_all.py            one command for the whole pipeline
 ├── requirements.txt      versions of the final run (Python 3.12 on TIP)
 ├── config/               sector.yaml (every choice), firms_to_score.csv
 ├── data/                 the cleaned extract (not in Git)

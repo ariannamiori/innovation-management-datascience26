@@ -10,3 +10,8 @@ matplotlib==3.10.3
 scikit-learn==1.7.1
 xgboost==3.4.1       # Step 4 boosted trees (notebook 50); without it HistGradientBoosting is used
 pytest==9.1.1
+scipy                # Step 2
+# Step 0 only (versions not recorded)
+sentence-transformers
+tqdm
+requests

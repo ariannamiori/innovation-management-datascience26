@@ -30,7 +30,7 @@ from common import load_config                   # noqa: E402
 # id, name, command (relative to final/), where it runs: "TIP" = needs PATSTAT, "cache" = needs PATSTAT only
 # while Step 4's cache is missing, "anywhere" = no PATSTAT
 STEPS = [
-    ("0", "Step 0 · dataset (and today also Step 1)", ["src/00_dataset.py"], "TIP"),
+    ("0", "Step 0 · dataset", ["src/00_dataset.py"], "TIP"),
     ("h", "Harmonisation · applicant names", ["src/export_firm_names.py"], "TIP"),
     ("h", "Harmonisation · names -> companies", ["src/harmonize_firms.py"], "anywhere"),
     ("1", "Step 1 · sector description", ["src/01_description.py"], "TIP"),
