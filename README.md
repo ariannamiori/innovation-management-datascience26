@@ -1,108 +1,130 @@
-# Patent analytics on TIP · Innovation Management 2026/27
+# Team 27 · Utility-scale energy storage for Enel
 
-Tutorials for the **Project Work (PW)** of the *Innovation Management* course, MSc in **Data Science and Engineering**, Politecnico di Torino, academic year 2026/27.
+Code of the project work for *Innovation Management*, Politecnico di Torino, A.Y. 2026/27.
 
-The notebooks use the **EPO Technology Intelligence Platform (TIP)**, **PATSTAT**, European patent full text, and Python-based analytical methods to study a technology sector, its competitive landscape, knowledge flows, and patent-based firm value. They assume familiarity with **Python and SQL**, but **no prior knowledge of patent data**.
+The pipeline works with PATSTAT on the EPO Technology Intelligence Platform (TIP). It:
 
-## Contents
+- builds the sector's patent families;
+- describes the sector and its competition;
+- scores the companies on how strong they are today and how promising their new inventions are;
+- places them on a Magic Quadrant;
+- gathers the evidence behind the recommendation to Enel.
 
-### Tutorial 0 · Getting started with TIP and PATSTAT
+Every number and figure in the deck comes from this repository. Every choice is explained in the technical appendix, and the files in `docs/` repeat these explanations next to the code.
 
-| # | Notebook | What you learn | PW connection | Time |
-|---|---|---|---|---|
-| 00 | [TIP platform](tutorial_0/00_tip_platform.ipynb) | Navigate JupyterLab and TIP; use the terminal; understand available data and resource limits | Preparation | 15 min |
-| 01 | [PATSTAT basics](tutorial_0/01_patstat_basics.ipynb) | Explore the PATSTAT schema; query with SQLAlchemy and raw SQL; identify patents using keywords and IPC/CPC codes; compare lexical and semantic search | Step 0 · Data collection | 30 min |
-| 02 | [General description of the sector](tutorial_0/02_step1_general_description.ipynb) | Choose applications versus families and a date convention; assess growth, CPC/WIPO technology mix, and geographic distribution | Step 1 · General description | 30 min |
+## Run everything
 
-### Tutorial 1 · Patent attributes and competitive landscape
-
-| # | Notebook | What you learn | PW connection | Time |
-|---|---|---|---|---|
-| 10 | [Patent attributes](tutorial_1/10_patent_attributes.ipynb) | Interpret PATSTAT application, family, classification, text, applicant and inventor fields; practise joining tables | Steps 0–1 · Data and description | 30 min |
-| 11 | [Competitive landscape](tutorial_1/11_competitive_landscape.ipynb) | Harmonise applicant names; compute concentration measures; analyse incumbents, entrants and fast-growing subfields; connect findings to a PEST analysis | Step 2 · Competitive landscape | 90 min |
-
-### Tutorial 2 · Patent full text and NLP
-
-| # | Notebook | What you learn | PW connection | Time |
-|---|---|---|---|---|
-| 20 | [EP full-text and EPAB](tutorial_2/20_ep_fulltext_epab.ipynb) | Access European patent titles, abstracts, descriptions, claims and search reports using the EPAB client; query and retrieve results in batches | Patent text retrieval | 45 min |
-| 21 | [Encoding patent text](tutorial_2/21_encoding_patent_text.ipynb) | Compare TF-IDF, GloVe/fastText, general and patent-specific sentence embeddings, and LLM-assisted extraction; explore similarity, sector search and topic evolution | Sector identification and technology analysis | 45 min |
-
-### Tutorial 3 · Citations and knowledge spillovers
-
-| # | Notebook | What you learn | PW connection | Time |
-|---|---|---|---|---|
-| 30 | [Patent citations](tutorial_3/30_patent_citations.ipynb) | Trace citations through PATSTAT publications; analyse citation categories, forward citations, patent/firm networks and links to scientific literature | Technological influence and knowledge flows | 45 min |
-| 31 | [Knowledge spillovers](tutorial_3/31_knowledge_spillovers.ipynb) | Map inventors by NUTS region; visualise interregional citation flows; examine geographic localisation and distance | Spatial knowledge spillovers | 45 min |
-
-### Tutorial 4 · Scoring the present value of firms
-
-| # | Notebook | What you learn | PW connection | Time |
-|---|---|---|---|---|
-| 40 | [Present value score](tutorial_4/40_present_value_score.ipynb) | Evaluate firms by patent volume, influence, grant success and globalisation; examine examiner citations and EP validations; combine indicators and test ranking robustness | Step 3 · Present value of firms | 90 min |
-
-**Suggested route:** Start with Tutorial 0, then Tutorial 1. Tutorial 2 develops patent-text methods; Tutorial 3 examines citations and their geography; Tutorial 4 brings several patent indicators together for the firm comparison. Follow the prerequisites stated at the top of each notebook.
-
-## How to get the notebooks on TIP
-
-**Option A — Git (recommended).** Open a terminal on TIP (*File → New → Terminal*) and run:
+On TIP, in a terminal:
 
 ```bash
-git clone https://github.com/graziasveva/innovation-management-datascience26.git
+git clone https://github.com/ariannamiori/innovation-management-datascience26.git
 cd innovation-management-datascience26
+git checkout v1.0-submission      # the submitted version
+pip install -r requirements.txt
+python run_all.py
 ```
 
-To retrieve subsequent updates, run `git pull` from the repository directory.
+`run_all.py` runs the steps of the [pipeline](#pipeline) in order, starting from the cleaned extract `data/dataset_V6.csv`. Run every command from the top folder of the repository.
 
-> **Keep your own work separate.** Duplicate a notebook before editing it (for example, `02_step1_general_description_myteam.ipynb`) so that future updates are less likely to conflict with your changes. Do not commit personal access credentials or large data extracts.
+| Command | What it does |
+|---|---|
+| `python run_all.py` | Runs harmonisation and Steps 1–6 from the cleaned extract, then the appendix checks and the tests |
+| `python run_all.py --step0` | Rebuilds the extract from PATSTAT first (Step 0; slow) |
+| `python run_all.py --steps 3 4 5` | Runs only the steps you name |
+| `python run_all.py --list` | Lists the steps, their scripts and whether they are ready |
 
-**Option B — ZIP.** On the [repository page](https://github.com/graziasveva/innovation-management-datascience26), select **Code → Download ZIP**, upload the archive to TIP, and unzip it in a terminal. The downloaded folder may be named `innovation-management-datascience26-main`.
+The run stops at the first step that fails, because later steps read the outputs of earlier ones. Step 3 reads its companies from `config/firms_to_score.csv`.
 
-## Working rules and environments
+A run writes to `outputs/`, which is not in Git. The results of the submitted run are in [`results/`](results/README.md).
 
-- **Use the environment specified in each notebook.** The introductory PATSTAT exercises use `TEST` for fast development and `PROD` for final sector statistics. Some later notebooks explicitly require **`PROD`**, because `TEST` is too sparse for their analyses (notably notebook 21 and Tutorials 3–4).
-- **Run notebooks in order**, checking the stated prerequisites. Restart the kernel and run all cells before using results in your project.
-- **Keep heavy operations in the data platform.** Filter and aggregate before downloading results; avoid transferring huge tables into memory.
-- **Adapt the examples to your own sector.** The notebooks use illustrative sectors (including wave energy, fuel cells and coffee capsules). Check CPC definitions, time windows, applicant harmonisation and the unit of analysis before reporting findings.
-- **Install additional Python packages only when needed.** Some NLP, network and mapping notebooks use libraries such as sentence-transformers, BERTopic, NetworkX and GeoPandas. Follow the setup cells in the relevant notebook; some methods may require downloading pretrained models or geographic data.
-- **Interpret patent indicators critically.** Citation counts, grant decisions, international filings and validation choices are imperfect proxies, not direct financial valuations. Explain your methodological choices and limitations.
+**Without TIP.** PATSTAT can only be reached on TIP, and the extract is not in this repository (see [Data](#data)). Without TIP you can still:
 
-## Repository structure
+- read the submitted results in `results/`;
+- check that the code still gives them, with `pytest tests/`.
 
-```text
-innovation-management-datascience26/
+## Pipeline
+
+| Step | Script | Runs on | Main output | Explained in |
+|---|---|---|---|---|
+| 0 · Dataset | `src/00_dataset.py` | TIP | the cleaned extract: one row per patent family | appendix 1–3 |
+| 1 · Sector description | `src/01_description.py` | TIP | `step1/`: volume, growth, technology mix, filing offices, applicant countries | appendix 4 |
+| Harmonisation | `src/export_firm_names.py`, then `src/harmonize_firms.py` | TIP, then anywhere | `outputs/tables/firm_map.csv`: applicant name → company | `docs/harmonize_firms.md`, appendix 5 |
+| 2 · Competition | `src/02_competition.py` | TIP | `step2/`: top applicants, concentration, entry and exit, growing subfields, Enel's own profile | top of the script |
+| 3 · Present score | `src/03_present_score.py` | TIP | `present_scores.csv`, `step3_present_score.png` | `docs/03_present_score.md`, appendix 6 |
+| 4 · Future score | `src/04_future_score.py` | TIP the first time (builds a cache), then anywhere | `future_scores.csv`, `step4_*.png` | `docs/04_future_score.md`, appendix 7 |
+| 5 · Magic Quadrant | `src/05_quadrant.py` | anywhere | `quadrant.csv`, `step5_magic_quadrant*.png` | `docs/05_quadrant.md`, appendix 8 |
+| 6 · Recommendation | `src/06_recommendation.py` | TIP | `core_signals.csv`: scope, size, experience and new combinations of the compared companies | top of the script |
+| Appendix checks | `src/appendix_checks.py` | anywhere (some parts need the TIP caches) | `docs/appendix/appendix_checks.txt` | appendix 5–8 |
+
+The PEST analysis (Step 2) is desk research with cited sources. It is in the deck and the appendix and has no code.
+
+Each script describes its inputs, outputs and options at the top of the file. Harmonisation and Steps 3–5 also print the numbers behind their choices, and the printouts of the submitted run for Steps 3–5 are in `results/run_step*.txt`.
+
+## Still to add before the `v1.0-submission` tag
+
+<!-- Delete this section once everything is in. -->
+
+- [ ] **Full run on TIP:** run `python run_all.py` once from start to end. Steps 1, 2 and 6 were moved into `src/` and have not run on TIP from there yet.
+- [ ] **Slide 5 figure:** Step 1 draws the technology mix of all subclasses for 2000–2025. If the H02J figure on the slide (2015–2022) was made elsewhere, add its code to `src/01_description.py`.
+- [ ] **Companies of Step 6 in the config:** move the list in the CONFIG block of `06_recommendation.py` to `config/sector.yaml`.
+- [ ] **Step 0 query in the config:** move the CPC codes and keywords from `00_dataset.py` to `config/sector.yaml`. The kickoff asks for query, windows and weights in one file.
+- [ ] **Step 0 validation file:** commit the hand-labelled sample of 100 families (`dataset_from2000_semantic_random_100.csv`; Step 0 reads it from `outputs/step0/supporting/`), because the precision cannot be reproduced without it.
+- [ ] **Shared helpers:** remove the unused stubs in `src/common.py`, or fill them in.
+
+## Data
+
+PATSTAT extracts stay on TIP and are not committed.
+
+| File | In Git | What it is |
+|---|---|---|
+| `data/dataset_V6.csv` | no | The cleaned extract from Step 0. It has one row per DOCDB family (28,388 families, first filed in 2000 or later), with one representative application and its title and abstract. Later steps only need the column `docdb_family_id`. |
+| `data/sample.csv` | yes | 20 real rows of the extract with shortened abstracts, to show the format |
+| `data/families.csv` | no | An earlier family list (v4, 6,838 families), kept for comparison |
+| `outputs/tables/step4_*.csv` | no | Step 4's cache from PATSTAT. With it, Steps 4–5 and the appendix checks run without TIP. |
+| `outputs/tables/firm_map.csv` | yes | Applicant name → company, with the rule and the evidence for each merge |
+| `config/firms_to_score.csv` | yes | The 21 companies proposed for scoring; 18 have families in 2010–2018 and are in the quadrant |
+| `data/PATSTAT_500_label_datav4.csv` | yes | The course's gold standard for company names, used to check the harmonisation |
+| `results/` | yes | The results of the submitted run for Steps 3–5 |
+
+**What every column means:** [`docs/data_dictionary.md`](docs/data_dictionary.md).
+
+## Configuration
+
+The choices of harmonisation and Steps 3–5 live in `config/sector.yaml`, with a comment on their reason: the PATSTAT environment, the time windows, the rule for which companies Enel can buy or partner with, and the indicator weights. The path of the dataset, which every step reads, is there too. Steps 0, 1, 2 and 6 keep their other choices near the top of their script.
+
+## Tests
+
+```bash
+pytest tests/
+```
+
+The tests check two things:
+
+- the indicator functions of harmonisation and Steps 3–5, on small hand-made data with known answers;
+- that the code and config still give the results in `results/`.
+
+They run without TIP.
+
+## Folders
+
+```
 ├── README.md
-├── LICENSE.md
-├── tutorial_0/
-│   ├── 00_tip_platform.ipynb
-│   ├── 01_patstat_basics.ipynb
-│   ├── 02_step1_general_description.ipynb
-│   └── img/
-├── tutorial_1/
-│   ├── 10_patent_attributes.ipynb
-│   ├── 11_competitive_landscape.ipynb
-│   └── PATSTAT_500_label_datav4.csv
-├── tutorial_2/
-│   ├── 20_ep_fulltext_epab.ipynb
-│   ├── 21_encoding_patent_text.ipynb
-│   └── llm_extractions.jsonl
-├── tutorial_3/
-│   ├── 30_patent_citations.ipynb
-│   └── 31_knowledge_spillovers.ipynb
-└── tutorial_4/
-    └── 40_present_value_score.ipynb
+├── run_all.py            one command for the whole pipeline
+├── requirements.txt      versions of the final run (Python 3.12 on TIP)
+├── config/               sector.yaml (every choice), firms_to_score.csv
+├── data/                 sample and gold standard; the cleaned extract goes here (not in Git)
+├── src/                  one script per step, numbered in run order
+├── tests/                unit tests and the check of the submitted results
+├── docs/                 every choice and its reason, per step; appendix/ = sections of the technical appendix
+├── outputs/              what a run writes (not in Git, except firm_map.csv)
+├── results/              the submitted results of Steps 3–5
+└── notebooks/            each member's exploration; not part of the pipeline
 ```
 
-The CSV and JSONL files are supporting data for exercises in their respective tutorial folders.
+## Notebooks and credits
 
-## Acknowledgements
+[`notebooks/`](notebooks/) holds the team's own work from the tutorials, before the code moved into `src/`. The pipeline does not use it. Some of these notebooks start from the course notebooks, which build on the EPO TIP training materials; see the [terms of use](notebooks/LICENSE.md). The gold standard in `data/` also comes from the course.
 
-This material is based on the **EPO TIP training materials** published by the European Patent Office at <https://github.com/epo/tip-training>. It has been **tailored and enriched** for the students of the MSc in Data Science and Engineering (2026/27, Innovation Management) at Politecnico di Torino.
+## Use of generative AI
 
-This is a **modified version** of the original EPO material. It **has not been authorised by the EPO**, and the EPO is not responsible for the correctness of this modified version. See [LICENSE.md](LICENSE.md).
-
-## Contact
-
-Prof. Grazia Sveva Ascione · Politecnico di Torino · Questions about the PW: during course tutorials or by e-mail.
-
-_Updated November 2026._
+The contributions of each member and the use of generative AI are described in the technical appendix, section 10.

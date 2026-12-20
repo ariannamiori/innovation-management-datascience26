@@ -1,20 +1,24 @@
 # Jupyter
 .ipynb_checkpoints/
 
-# Outputs produced by the notebooks
-outputs/
+# PATSTAT data and everything a run writes stay out of Git
 *.parquet
 *.csv
-!final/config/firms_to_score.csv
-!final/results/*.csv
+*.csv.gz
+*.zip
+outputs/*
+!outputs/tables/
+outputs/tables/*
+# the firm map (applicant name -> firm): every step needs it
+!outputs/tables/firm_map.csv
+
+# Small files the pipeline needs, and the submitted results
+!config/firms_to_score.csv
+!results/*.csv
 # 20 rows that show the format of the dataset (kickoff: "a small sample"); the dataset itself stays out
-!final/data/sample.csv
-# the firm map (applicant name -> firm): every step needs it, the rest of outputs/ stays ignored
-!final/outputs/
-final/outputs/*
-!final/outputs/tables/
-final/outputs/tables/*
-!final/outputs/tables/firm_map.csv
+!data/sample.csv
+# the course's gold standard for company names
+!data/PATSTAT_500_label_datav4.csv
 
 # Python
 __pycache__/
@@ -24,6 +28,3 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
-candidates.csv
-*.csv.gz
-*.parquet
