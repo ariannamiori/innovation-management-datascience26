@@ -36,11 +36,10 @@ A copy of the final run on TIP (PATSTAT PROD). No script writes to this folder. 
 | `step0/` | families kept at each stage of the search, families per technology, recovery of the 191 known families | slide 3 |
 | `step1/` | volume, growth, technology mix, filing offices, applicant countries, protection of Chinese families abroad; figures | slides 4 and 5 |
 | `step2/` | overview of the applications (`A…`), concentration, top applicants, entry and growing subfields (`B…`), Enel in the sector (`C…`); figures; `answers.md` sums them up | slides 7 and 8 |
-| `step6/` | `core_signals*.csv`: scope, size, experience and new combinations; `step6_enel_*.csv`: Enel's patents and what each company shares with them; `step6_specialisation.csv`: RTA and number of families in power conversion, batteries and inverters | slides 17 and 19 |
+| `step6/` | `core_signals*.csv`: scope, size, experience and new combinations; `step6_enel_*.csv`: Enel's patents and what each company shares with them; `step6_specialisation.csv`: RTA and number of families in power conversion, batteries and inverters | slides 8, 17 and 19 |
 
-Added after the run, from its own outputs:
+Step 6 ran a second time on TIP the same day, to add `step6_enel_subfields.csv`, `step6_specialisation.csv` and the two `…_all_years` columns of `step6_enel_overlap.csv`. Everything else came out the same.
 
-- `step6/step6_specialisation.csv`, calculated with `src/06_recommendation.py` on the Step 4 cache;
-- `step2/appendix_A1…A3_*.png`, figures A1–A3 of the appendix, drawn with `src/02_competition.py` from the tables `B02`, `B03` and `B05`.
+Added after the run: `step2/appendix_A1…A3_*.png`, figures A1–A3 of the appendix, drawn with `src/02_competition.py` from the tables `B02`, `B03` and `B05` of the run.
 
 The family-level tables from PATSTAT are not here: this repository is public. For the same reason, two tables of Step 2 are left out: all applicants (`B03_all_applicants`, which can name private persons) and the list of Enel's families (`C06_client_families_summary`).

@@ -64,7 +64,6 @@ Each script describes its inputs, outputs and options at the top of the file. Ha
 
 <!-- Delete this section once everything is in. -->
 
-- [ ] **Step 6 once more on TIP:** `python run_all.py --steps 6`. It now also saves the CPC groups shared with Enel over all years (appendix 6.2) and Enel's families per subfield (slide 8). Copy the new `step6_*.csv` to `results/step6/`.
 - [ ] **Companies of Step 6 in the config:** move the list in the CONFIG block of `06_recommendation.py` to `config/sector.yaml`.
 - [ ] **Step 0 query in the config:** move the CPC codes and keywords from `00_dataset.py` to `config/sector.yaml`. The kickoff asks for query, windows and weights in one file.
 - [ ] **Shared helpers:** remove the unused stubs in `src/common.py`, or fill them in.
