@@ -6,7 +6,7 @@ Team 27 · Utility-scale energy storage · client Enel
 Input   PATSTAT (TIP) · CPC and IPC scheme files (downloaded) · the sentence model graziasveva93/sbert-adapt-ub
 Output  data/dataset_V6.csv (config `families_csv`): one row per family, read by every later step. An existing
         file is kept as data/dataset_V6_previous.csv (the first one, if Step 0 runs more than once).
-        outputs/step0/tables/, outputs/step0/supporting/ (the 100 families to label by hand are in supporting/)
+        outputs/step0/tables/, outputs/step0/supporting/ (the 100 validation families with their texts and labels are in supporting/)
 
 The description of the sector (Step 1) is in 01_description.py.    Run from the top folder of the repo:  python src/00_dataset.py
 """
@@ -1409,22 +1409,13 @@ if sample_ids.duplicated().any() or set(sample_ids) != set(review_labels):
 
 sample_100["decision"] = sample_ids.map(review_labels)
 
-# Reproduce the historical aggregate distribution as a scenario.
-# Adjust 17 borderline classifications to match the reported totals.
-adjustments = {
-    "RELEVANT*": [
-        93390167, 97850691, 99404630, 94025922,
-        84853120, 43379932, 88854337, 64134366,
-        83207469, 66190560
-    ],
-    "UNCLEAR*": [
-        73863465, 83294499, 93754251, 89550675,
-        99283187, 95643442, 98090003
-    ]
-}
-
-for label, families in adjustments.items():
-    sample_100.loc[sample_ids.isin(families), "decision"] = label
+# Precision range: unclear families counted as irrelevant (lower bound) or as relevant (upper bound).
+label_counts = sample_100["decision"].str.rstrip("*").value_counts()
+precision_low = label_counts["RELEVANT"] / len(sample_100)
+precision_high = (label_counts["RELEVANT"] + label_counts["UNCLEAR"]) / len(sample_100)
+print(label_counts.to_string())
+print(f"Estimated precision: {precision_low:.0%} to {precision_high:.0%}")
+label_counts.rename_axis("decision").rename("families").to_csv(TABLES / "validation_sample.csv")
 
 # Export the four requested columns.
 sample_path = DATASETS_DIR / "dataset_from2000_semantic_random_100.csv"
@@ -1603,16 +1594,10 @@ print(
 #
 # ### Random sample review
 #
-# We also inspected 100 randomly selected families from each pipeline.
+# Of the 100 randomly selected families of the final dataset, 40 are labelled relevant, 33 irrelevant and 27 unclear:
+# an estimated precision of 40% (unclear = irrelevant) to 67% (unclear = relevant). The labels are in Validation 1.
 #
-# | Pipeline | Relevant | Irrelevant | Unclear |
-# |---|---:|---:|---:|
-# | Original wording + core-CPC exemption | 42 | 24 | 34 |
-# | Expanded wording + core-CPC exemption | 45 | 27 | 28 |
-# | Expanded wording + vehicle-title exclusion | 37 | 30 | 33 |
-# | Expanded wording + vehicle-title exclusion + semantic filtering | 50 | 26 | 24 |
-#
-# The final sample contains more clearly relevant families and fewer unclear cases than the earlier samples. However, irrelevant inventions remain, including household systems, marine power supplies and unrelated equipment.
+# Irrelevant inventions remain, including household systems, marine power supplies and unrelated equipment.
 
 # %% [markdown]
 # # Save dataset
