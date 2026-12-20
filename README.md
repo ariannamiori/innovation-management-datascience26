@@ -60,14 +60,6 @@ The PEST analysis (Step 2) is desk research with cited sources. It is in the dec
 
 Each script describes its inputs, outputs and options at the top of the file. Harmonisation and Steps 3–5 also print the numbers behind their choices, and the printouts of the submitted run for Steps 3–5 are in `results/run_step*.txt`.
 
-## Still to add before the `v1.0-submission` tag
-
-<!-- Delete this section once everything is in. -->
-
-- [ ] **Companies of Step 6 in the config:** move the list in the CONFIG block of `06_recommendation.py` to `config/sector.yaml`.
-- [ ] **Step 0 query in the config:** move the CPC codes and keywords from `00_dataset.py` to `config/sector.yaml`. The kickoff asks for query, windows and weights in one file.
-- [ ] **Shared helpers:** remove the unused stubs in `src/common.py`, or fill them in.
-
 ## Data
 
 PATSTAT extracts stay on TIP and are not committed.

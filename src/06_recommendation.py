@@ -21,7 +21,7 @@ Output  outputs/tables/core_signals.csv, core_signals_top_subclasses.csv, core_s
         outputs/tables/step6_enel_subfields.csv   Enel's families in the subfields of slide 8, all its patents
         outputs/tables/step6_enel_overlap.csv     CPC main groups shared with Enel, per firm of the quadrant (6.2)
         outputs/tables/step6_firm_groups.csv      the recommended firm's CPC main groups, shared or not (6.3)
-        outputs/tables/step6_specialisation.csv   families, share, active years and RTA per firm (6.2, 6.3, slide 19)
+        outputs/tables/step6_specialisation.csv   families, share, active years and RTA per firm (6.2, 6.3, slide 18)
 
 Runs on TIP, from the top folder of the repo, after Steps 4 and 5:  python src/06_recommendation.py
 """

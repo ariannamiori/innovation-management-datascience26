@@ -119,7 +119,7 @@ def main() -> int:
         state = status(command)
         print(f"\n{'=' * 100}\n{name}   ·   python {' '.join(command)}\n{'=' * 100}", flush=True)
         if state != "ready":
-            print(f"SKIPPED: {command[0]} is {state}, not added yet (README.md, 'Still to add')")
+            print(f"SKIPPED: {command[0]} is {state}")
             continue
         t0 = time.time()
         done = subprocess.run([sys.executable, *command], cwd=ROOT)
