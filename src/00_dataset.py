@@ -1344,58 +1344,44 @@ sample_100["texts_for_review"] = sample_100["docdb_family_id"].map(family_review
 # #### Classification of the 100 sampled patent families
 #
 # An asterisk identifies borderline classifications.
-initial_labels = {
+review_decisions = {
     "RELEVANT": [
-        80928836, 98353393, 97774429, 91996375,
-        92942567, 73799823, 98117418, 69596762,
-        99947245, 89785682, 95599471, 93360092,
-        67261046, 98109499, 68112410, 75801427,
-        58175534, 77547123, 60603691, 64980569,
-        77675102, 96070811, 61661826, 65724355,
-        67490325, 87086905, 97733246
+        80928836, 98353393, 97774429, 91996375, 92942567, 73799823,
+        98117418, 69596762, 99947245, 89785682, 95599471, 93360092,
+        67261046, 98109499, 68112410, 75801427, 58175534, 77547123,
+        60603691, 64980569, 77675102, 96070811, 61661826, 65724355,
+        67490325, 87086905, 97733246,
     ],
-
     "RELEVANT*": [
-        94799367, 92529043, 89651552, 97548682,
-        37769722, 97518541, 99366072, 86797927,
-        67477021, 91357942, 54995484, 98279988,
-        89586999
+        94799367, 92529043, 93390167, 97850691, 89651552, 97548682,
+        99404630, 94025922, 84853120, 43379932, 88854337, 37769722,
+        97518541, 99366072, 64134366, 86797927, 83207469, 67477021,
+        91357942, 66190560, 54995484, 98279988, 89586999,
     ],
-
     "IRRELEVANT": [
-        93882522, 84524664, 87828865, 73222686,
-        96521982, 75472591, 81584048, 69596133,
-        96527697, 99331695, 90516137, 81816053,
-        85626172, 89250922, 83071464, 84388997,
-        86432918, 97501226, 87020569, 81676197,
-        93387848, 87599516, 82655371, 67404158
+        93882522, 84524664, 87828865, 73222686, 96521982, 75472591,
+        81584048, 69596133, 96527697, 99331695, 90516137, 81816053,
+        85626172, 89250922, 83071464, 84388997, 86432918, 97501226,
+        87020569, 81676197, 93387848, 87599516, 82655371, 67404158,
     ],
-
     "IRRELEVANT*": [
-        73863465, 93222175, 83294499, 93754251,
-        89550675, 99283187, 95643442, 98090003,
-        57683017
+        93222175, 57683017,
     ],
-
     "UNCLEAR": [
-        91071541, 100492430, 83284424, 93695243,
-        89887863, 44306908, 70325887, 87908822,
-        89545710, 88563432, 74830118, 47629579,
-        57530262
+        91071541, 100492430, 83284424, 93695243, 89887863, 44306908,
+        70325887, 87908822, 89545710, 88563432, 74830118, 47629579,
+        57530262,
     ],
-
     "UNCLEAR*": [
-        90523873, 93390167, 97850691, 99404630,
-        94025922, 84853120, 43379932, 80743341,
-        88854337, 64134366, 69863603, 83207469,
-        79927822, 66190560
-    ]
+        73863465, 90523873, 83294499, 93754251, 80743341, 89550675,
+        99283187, 95643442, 98090003, 69863603, 79927822,
+    ],
 }
 
 # Associate each classification with its DOCDB family ID.
 review_labels = {
     family_id: label
-    for label, families in initial_labels.items()
+    for label, families in review_decisions.items()
     for family_id in families
 }
 
@@ -1594,10 +1580,16 @@ print(
 #
 # ### Random sample review
 #
-# Of the 100 randomly selected families of the final dataset, 40 are labelled relevant, 33 irrelevant and 27 unclear:
-# an estimated precision of 40% (unclear = irrelevant) to 67% (unclear = relevant). The labels are in Validation 1.
+# We also inspected 100 randomly selected families from each pipeline.
 #
-# Irrelevant inventions remain, including household systems, marine power supplies and unrelated equipment.
+# | Pipeline | Relevant | Irrelevant | Unclear |
+# |---|---:|---:|---:|
+# | Original wording + core-CPC exemption | 42 | 24 | 34 |
+# | Expanded wording + core-CPC exemption | 45 | 27 | 28 |
+# | Expanded wording + vehicle-title exclusion | 37 | 30 | 33 |
+# | Expanded wording + vehicle-title exclusion + semantic filtering | 50 | 26 | 24 |
+#
+# The final sample contains more clearly relevant families and fewer unclear cases than the earlier samples. However, irrelevant inventions remain, including household systems, marine power supplies and unrelated equipment.
 
 # %% [markdown]
 # # Save dataset

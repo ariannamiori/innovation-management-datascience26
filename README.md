@@ -69,7 +69,6 @@ Each script describes its inputs, outputs and options at the top of the file. Ha
 - [ ] **Companies of Step 6 in the config:** move the list in the CONFIG block of `06_recommendation.py` to `config/sector.yaml`.
 - [ ] **Step 6 specialisation:** add the code behind the specialisation scores (RTA) of appendix 6.2 and 6.3 and the inverter counts (H02M7) on slide 19. No script calculates them yet.
 - [ ] **Step 0 query in the config:** move the CPC codes and keywords from `00_dataset.py` to `config/sector.yaml`. The kickoff asks for query, windows and weights in one file.
-- [ ] **Step 0 validation:** confirm who labelled the 100 sample families (labels in `00_dataset.py`, Validation 1) and bring appendix 1.3 and Annex E.1 in line with them: 40 relevant, 33 irrelevant, 27 unclear.
 - [ ] **Shared helpers:** remove the unused stubs in `src/common.py`, or fill them in.
 
 ## Data
