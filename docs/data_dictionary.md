@@ -155,7 +155,7 @@ One row per company, based on families with priority year 2010–2018. This file
 
 `quadrant_stability.csv` gives the quadrant in each of the 54 settings (present setting | future setting).
 
-## 8. Step 6 · Core signals
+## 8. Step 6 · Core signals and fit with Enel
 
 **`outputs/tables/core_signals.csv`**: one row per compared company, families with priority year 2000–2025.
 
@@ -170,4 +170,20 @@ One row per company, based on families with priority year 2010–2018. This file
 | `recent_testable` | Recent families with at least two CPC subclasses |
 | `recent_with_new_pair`, `share_recent_with_new_pair_(firm)` | Of these, how many combine two subclasses for the first time for this company, and their share |
 
-`core_signals_top_subclasses.csv` lists each company's five main CPC subclasses, with families and share.
+`core_signals_top_subclasses.csv` lists each company's five main CPC subclasses, with families and share. `core_signals_robustness.csv` has the columns above again, with Sungrow's name variants added to Sungrow.
+
+**`outputs/tables/step6_enel_classes.csv`**: Enel's whole patent portfolio, all technologies and years. `cpc_class` is the CPC subclass; `families` and `applns` are Enel's families and applications in it.
+
+**`outputs/tables/step6_enel_overlap.csv`**: one row per company of the quadrant, families with priority year 2010–2025.
+
+| Column | Meaning |
+|---|---|
+| `firm`, `quadrant` | Harmonised company name and its quadrant (Step 5) |
+| `advice_detail` | Step 5's first hint, with a note if the position rests on few patents |
+| `quad_families`, `step4_fam_win` | The company's families in Step 5 and in this comparison; the two are equal |
+| `n_groups_win` | CPC main groups of the company's families |
+| `shared_enel_tot_2010`, `cov_enel_tot_pct` | How many of them Enel also has in any patent filed since 2010, and their share in % |
+| `shared_enel_quad_2010`, `cov_enel_quad_pct`, `shared_quad_group_ids` | The same, counting only Enel's storage families; the list of shared groups |
+| `avg_priority_year` | Average priority year of the company's families |
+
+**`outputs/tables/step6_firm_groups.csv`**: one row per CPC main group (`group`) of the recommended company, with its `category` in the appendix. The other columns say whether Enel has the group in any patent (`in_enel_all_years`), in patents filed since 2010 (`in_enel_since_2010`) and in its storage families (`in_enel_sector_families`).

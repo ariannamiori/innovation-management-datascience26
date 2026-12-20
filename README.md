@@ -53,7 +53,7 @@ A run writes to `outputs/`, which is not in Git. The results of the submitted ru
 | 3 · Present score | `src/03_present_score.py` | TIP | `present_scores.csv`, `step3_present_score.png` | `docs/03_present_score.md`, appendix 6 |
 | 4 · Future score | `src/04_future_score.py` | TIP the first time (builds a cache), then anywhere | `future_scores.csv`, `step4_*.png` | `docs/04_future_score.md`, appendix 7 |
 | 5 · Magic Quadrant | `src/05_quadrant.py` | anywhere | `quadrant.csv`, `step5_magic_quadrant*.png` | `docs/05_quadrant.md`, appendix 8 |
-| 6 · Recommendation | `src/06_recommendation.py` | TIP | `core_signals.csv`: scope, size, experience and new combinations of the compared companies | top of the script |
+| 6 · Recommendation | `src/06_recommendation.py` | TIP | `core_signals.csv`: scope, size, experience and new combinations of the compared companies; `step6_*.csv`: Enel's patents and what each company shares with them | top of the script, appendix 6 |
 | Appendix checks | `src/appendix_checks.py` | anywhere (some parts need the TIP caches) | `docs/appendix/appendix_checks.txt` | appendix 5–8 |
 
 The PEST analysis (Step 2) is desk research with cited sources. It is in the deck and the appendix and has no code.
@@ -67,6 +67,7 @@ Each script describes its inputs, outputs and options at the top of the file. Ha
 - [ ] **Full run on TIP:** run `python run_all.py` once from start to end. Steps 1, 2 and 6 were moved into `src/` and have not run on TIP from there yet.
 - [ ] **Slide 5 figure:** Step 1 draws the technology mix of all subclasses for 2000–2025. If the H02J figure on the slide (2015–2022) was made elsewhere, add its code to `src/01_description.py`.
 - [ ] **Companies of Step 6 in the config:** move the list in the CONFIG block of `06_recommendation.py` to `config/sector.yaml`.
+- [ ] **Step 6 specialisation:** add the code behind the specialisation scores (RTA) of appendix 6.2 and 6.3 and the inverter counts (H02M7) on slide 19. No script calculates them yet.
 - [ ] **Step 0 query in the config:** move the CPC codes and keywords from `00_dataset.py` to `config/sector.yaml`. The kickoff asks for query, windows and weights in one file.
 - [ ] **Step 0 validation file:** commit the hand-labelled sample of 100 families (`dataset_from2000_semantic_random_100.csv`; Step 0 reads it from `outputs/step0/supporting/`), because the precision cannot be reproduced without it.
 - [ ] **Shared helpers:** remove the unused stubs in `src/common.py`, or fill them in.
