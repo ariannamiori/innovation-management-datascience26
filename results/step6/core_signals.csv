@@ -1,0 +1,4 @@
+firm,families,cpc_subclasses,cpc_effective_number,families_per_year_complete,families_recent,inventors,first_family_year,years_active,left_censored,recent_testable,recent_with_new_pair,share_recent_with_new_pair_(firm)
+SUNGROW,201,26,3.7,8.9,94,695,2011,12,False,49,10,0.2
+PANASONIC,155,30,5.7,6.7,22,927,2003,20,True,11,2,0.18
+DELTA ELECTRONICS,45,17,4.5,2.5,20,307,2013,10,False,10,6,0.6

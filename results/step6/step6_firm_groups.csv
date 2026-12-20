@@ -1,0 +1,50 @@
+group,category,in_enel_all_years,in_enel_since_2010,in_enel_sector_families
+B01D46,"Hydrogen, filtration & niche",False,False,False
+B60L53,Solar PV & EV-to-grid,True,True,True
+B60L55,Solar PV & EV-to-grid,True,True,True
+C25B1,"Hydrogen, filtration & niche",False,False,False
+C25B15,"Hydrogen, filtration & niche",False,False,False
+C25B9,"Hydrogen, filtration & niche",False,False,False
+G01K13,"Protection, thermal & enclosure",False,False,False
+G01K7,"Protection, thermal & enclosure",False,False,False
+G01R19,"Measurement, diagnostics & comms",True,True,False
+G01R22,"Measurement, diagnostics & comms",True,True,False
+G01R27,"Measurement, diagnostics & comms",True,False,False
+G01R31,"Measurement, diagnostics & comms",True,True,True
+G05D23,"Protection, thermal & enclosure",False,False,False
+G05F1,"Grid integration, dispatch & regulation",True,True,True
+G06F17,"Digital, AI & market operations",True,True,False
+G06F18,"Digital, AI & market operations",True,True,False
+G06F30,"Digital, AI & market operations",False,False,False
+G06N20,"Digital, AI & market operations",True,True,False
+G06Q10,"Digital, AI & market operations",True,True,True
+G06Q30,"Digital, AI & market operations",True,True,True
+G06Q50,"Digital, AI & market operations",True,True,True
+G21H1,"Hydrogen, filtration & niche",False,False,False
+H01M10,"Battery, storage & electrochemistry",False,False,False
+H01M50,"Battery, storage & electrochemistry",False,False,False
+H01M8,"Battery, storage & electrochemistry",False,False,False
+H02B1,Power electronics & conversion,True,False,False
+H02H1,"Protection, thermal & enclosure",False,False,False
+H02H3,"Protection, thermal & enclosure",True,True,False
+H02H5,"Protection, thermal & enclosure",False,False,False
+H02H7,"Protection, thermal & enclosure",True,True,False
+H02J1,"Grid integration, dispatch & regulation",True,True,True
+H02J13,"Grid integration, dispatch & regulation",True,True,True
+H02J15,"Grid integration, dispatch & regulation",False,False,False
+H02J3,"Grid integration, dispatch & regulation",True,True,True
+H02J4,"Grid integration, dispatch & regulation",False,False,False
+H02J7,"Grid integration, dispatch & regulation",True,True,True
+H02J9,"Grid integration, dispatch & regulation",True,True,False
+H02M1,Power electronics & conversion,False,False,False
+H02M3,Power electronics & conversion,True,False,False
+H02M5,Power electronics & conversion,False,False,False
+H02M7,Power electronics & conversion,False,False,False
+H02P9,"Grid integration, dispatch & regulation",False,False,False
+H02S10,Solar PV & EV-to-grid,True,True,False
+H02S40,Solar PV & EV-to-grid,True,True,False
+H02S50,Solar PV & EV-to-grid,True,True,False
+H04L69,"Measurement, diagnostics & comms",False,False,False
+H05K5,"Protection, thermal & enclosure",False,False,False
+H05K7,"Protection, thermal & enclosure",False,False,False
+H10F77,Solar PV & EV-to-grid,True,True,False

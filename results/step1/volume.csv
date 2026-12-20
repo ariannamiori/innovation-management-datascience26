@@ -1,0 +1,157 @@
+year,n,scope,level,series
+2000,914405,all patents,family,all
+2001,912830,all patents,family,all
+2002,923381,all patents,family,all
+2003,956133,all patents,family,all
+2004,1000554,all patents,family,all
+2005,1049150,all patents,family,all
+2006,1064999,all patents,family,all
+2007,1076770,all patents,family,all
+2008,1097581,all patents,family,all
+2009,1081586,all patents,family,all
+2010,1155701,all patents,family,all
+2011,1261794,all patents,family,all
+2012,1403316,all patents,family,all
+2013,1557918,all patents,family,all
+2014,1620696,all patents,family,all
+2015,1773771,all patents,family,all
+2016,1975437,all patents,family,all
+2017,2188660,all patents,family,all
+2018,2327825,all patents,family,all
+2019,2178041,all patents,family,all
+2020,2365348,all patents,family,all
+2021,2364772,all patents,family,all
+2022,2389326,all patents,family,all
+2023,2500729,all patents,family,all
+2024,2648469,all patents,family,all
+2025,1863571,all patents,family,all
+2000,13,Utility-scale energy storage,family,all
+2001,23,Utility-scale energy storage,family,all
+2002,13,Utility-scale energy storage,family,all
+2003,18,Utility-scale energy storage,family,all
+2004,16,Utility-scale energy storage,family,all
+2005,20,Utility-scale energy storage,family,all
+2006,29,Utility-scale energy storage,family,all
+2007,50,Utility-scale energy storage,family,all
+2008,60,Utility-scale energy storage,family,all
+2009,133,Utility-scale energy storage,family,all
+2010,192,Utility-scale energy storage,family,all
+2011,262,Utility-scale energy storage,family,all
+2012,276,Utility-scale energy storage,family,all
+2013,305,Utility-scale energy storage,family,all
+2014,357,Utility-scale energy storage,family,all
+2015,430,Utility-scale energy storage,family,all
+2016,626,Utility-scale energy storage,family,all
+2017,762,Utility-scale energy storage,family,all
+2018,932,Utility-scale energy storage,family,all
+2019,1168,Utility-scale energy storage,family,all
+2020,1456,Utility-scale energy storage,family,all
+2021,2021,Utility-scale energy storage,family,all
+2022,2698,Utility-scale energy storage,family,all
+2023,3796,Utility-scale energy storage,family,all
+2024,4720,Utility-scale energy storage,family,all
+2025,4865,Utility-scale energy storage,family,all
+2000,1606011,all patents,application,all
+2001,1713005,all patents,application,all
+2002,1682612,all patents,application,all
+2003,1804678,all patents,application,all
+2004,1818031,all patents,application,all
+2005,1950097,all patents,application,all
+2006,1985201,all patents,application,all
+2007,1996646,all patents,application,all
+2008,2006111,all patents,application,all
+2009,1928048,all patents,application,all
+2010,2037607,all patents,application,all
+2011,2213685,all patents,application,all
+2012,2403894,all patents,application,all
+2013,2585408,all patents,application,all
+2014,2690460,all patents,application,all
+2015,2840223,all patents,application,all
+2016,3062888,all patents,application,all
+2017,3300733,all patents,application,all
+2018,3471020,all patents,application,all
+2019,3358263,all patents,application,all
+2020,3539769,all patents,application,all
+2021,3527170,all patents,application,all
+2022,3526192,all patents,application,all
+2023,3527770,all patents,application,all
+2024,3506371,all patents,application,all
+2025,2550878,all patents,application,all
+2000,19,Utility-scale energy storage,application,all
+2001,77,Utility-scale energy storage,application,all
+2002,81,Utility-scale energy storage,application,all
+2003,60,Utility-scale energy storage,application,all
+2004,76,Utility-scale energy storage,application,all
+2005,71,Utility-scale energy storage,application,all
+2006,89,Utility-scale energy storage,application,all
+2007,81,Utility-scale energy storage,application,all
+2008,164,Utility-scale energy storage,application,all
+2009,294,Utility-scale energy storage,application,all
+2010,445,Utility-scale energy storage,application,all
+2011,689,Utility-scale energy storage,application,all
+2012,811,Utility-scale energy storage,application,all
+2013,791,Utility-scale energy storage,application,all
+2014,776,Utility-scale energy storage,application,all
+2015,907,Utility-scale energy storage,application,all
+2016,1191,Utility-scale energy storage,application,all
+2017,1370,Utility-scale energy storage,application,all
+2018,1612,Utility-scale energy storage,application,all
+2019,1859,Utility-scale energy storage,application,all
+2020,2255,Utility-scale energy storage,application,all
+2021,2952,Utility-scale energy storage,application,all
+2022,3890,Utility-scale energy storage,application,all
+2023,5056,Utility-scale energy storage,application,all
+2024,5811,Utility-scale energy storage,application,all
+2025,5712,Utility-scale energy storage,application,all
+2000,8,Utility-scale energy storage,family,via PCT
+2001,11,Utility-scale energy storage,family,via PCT
+2002,7,Utility-scale energy storage,family,via PCT
+2003,10,Utility-scale energy storage,family,via PCT
+2004,5,Utility-scale energy storage,family,via PCT
+2005,6,Utility-scale energy storage,family,via PCT
+2006,12,Utility-scale energy storage,family,via PCT
+2007,17,Utility-scale energy storage,family,via PCT
+2008,36,Utility-scale energy storage,family,via PCT
+2009,68,Utility-scale energy storage,family,via PCT
+2010,97,Utility-scale energy storage,family,via PCT
+2011,123,Utility-scale energy storage,family,via PCT
+2012,126,Utility-scale energy storage,family,via PCT
+2013,126,Utility-scale energy storage,family,via PCT
+2014,125,Utility-scale energy storage,family,via PCT
+2015,151,Utility-scale energy storage,family,via PCT
+2016,166,Utility-scale energy storage,family,via PCT
+2017,187,Utility-scale energy storage,family,via PCT
+2018,182,Utility-scale energy storage,family,via PCT
+2019,198,Utility-scale energy storage,family,via PCT
+2020,206,Utility-scale energy storage,family,via PCT
+2021,306,Utility-scale energy storage,family,via PCT
+2022,356,Utility-scale energy storage,family,via PCT
+2023,393,Utility-scale energy storage,family,via PCT
+2024,338,Utility-scale energy storage,family,via PCT
+2025,18,Utility-scale energy storage,family,via PCT
+2000,1,Utility-scale energy storage,application,via PCT
+2001,10,Utility-scale energy storage,application,via PCT
+2002,13,Utility-scale energy storage,application,via PCT
+2003,8,Utility-scale energy storage,application,via PCT
+2004,10,Utility-scale energy storage,application,via PCT
+2005,6,Utility-scale energy storage,application,via PCT
+2006,13,Utility-scale energy storage,application,via PCT
+2007,9,Utility-scale energy storage,application,via PCT
+2008,19,Utility-scale energy storage,application,via PCT
+2009,41,Utility-scale energy storage,application,via PCT
+2010,70,Utility-scale energy storage,application,via PCT
+2011,107,Utility-scale energy storage,application,via PCT
+2012,131,Utility-scale energy storage,application,via PCT
+2013,135,Utility-scale energy storage,application,via PCT
+2014,123,Utility-scale energy storage,application,via PCT
+2015,130,Utility-scale energy storage,application,via PCT
+2016,147,Utility-scale energy storage,application,via PCT
+2017,177,Utility-scale energy storage,application,via PCT
+2018,185,Utility-scale energy storage,application,via PCT
+2019,203,Utility-scale energy storage,application,via PCT
+2020,198,Utility-scale energy storage,application,via PCT
+2021,249,Utility-scale energy storage,application,via PCT
+2022,324,Utility-scale energy storage,application,via PCT
+2023,355,Utility-scale energy storage,application,via PCT
+2024,407,Utility-scale energy storage,application,via PCT
+2025,242,Utility-scale energy storage,application,via PCT

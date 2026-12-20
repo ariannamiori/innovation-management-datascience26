@@ -53,7 +53,7 @@ A run writes to `outputs/`, which is not in Git. The results of the submitted ru
 | 3 · Present score | `src/03_present_score.py` | TIP | `present_scores.csv`, `step3_present_score.png` | `docs/03_present_score.md`, appendix 6 |
 | 4 · Future score | `src/04_future_score.py` | TIP the first time (builds a cache), then anywhere | `future_scores.csv`, `step4_*.png` | `docs/04_future_score.md`, appendix 7 |
 | 5 · Magic Quadrant | `src/05_quadrant.py` | anywhere | `quadrant.csv`, `step5_magic_quadrant*.png` | `docs/05_quadrant.md`, appendix 8 |
-| 6 · Recommendation | `src/06_recommendation.py` | TIP | `core_signals.csv`: scope, size, experience and new combinations of the compared companies; `step6_*.csv`: Enel's patents and what each company shares with them | top of the script, appendix 6 |
+| 6 · Recommendation | `src/06_recommendation.py` | TIP | `core_signals.csv`: scope, size, experience and new combinations of the compared companies; `step6_*.csv`: Enel's patents, what each company shares with them, and how specialised each company is (RTA) | top of the script, appendix 6 |
 | Appendix checks | `src/appendix_checks.py` | anywhere (some parts need the TIP caches) | `docs/appendix/appendix_checks.txt` | appendix 5–8 |
 
 The PEST analysis (Step 2) is desk research with cited sources. It is in the deck and the appendix and has no code.
@@ -64,10 +64,8 @@ Each script describes its inputs, outputs and options at the top of the file. Ha
 
 <!-- Delete this section once everything is in. -->
 
-- [ ] **Full run on TIP:** run `python run_all.py` once from start to end. Steps 1, 2 and 6 were moved into `src/` and have not run on TIP from there yet.
-- [ ] **Slide 5 figure:** Step 1 draws the technology mix of all subclasses for 2000–2025. If the H02J figure on the slide (2015–2022) was made elsewhere, add its code to `src/01_description.py`.
+- [ ] **Step 6 once more on TIP:** `python run_all.py --steps 6`. It now also saves the CPC groups shared with Enel over all years (appendix 6.2) and Enel's families per subfield (slide 8). Copy the new `step6_*.csv` to `results/step6/`.
 - [ ] **Companies of Step 6 in the config:** move the list in the CONFIG block of `06_recommendation.py` to `config/sector.yaml`.
-- [ ] **Step 6 specialisation:** add the code behind the specialisation scores (RTA) of appendix 6.2 and 6.3 and the inverter counts (H02M7) on slide 19. No script calculates them yet.
 - [ ] **Step 0 query in the config:** move the CPC codes and keywords from `00_dataset.py` to `config/sector.yaml`. The kickoff asks for query, windows and weights in one file.
 - [ ] **Shared helpers:** remove the unused stubs in `src/common.py`, or fill them in.
 
@@ -84,7 +82,7 @@ PATSTAT extracts stay on TIP and are not committed.
 | `outputs/tables/firm_map.csv` | yes | Applicant name → company, with the rule and the evidence for each merge |
 | `config/firms_to_score.csv` | yes | The 21 companies proposed for scoring; 18 have families in 2010–2018 and are in the quadrant |
 | `data/PATSTAT_500_label_datav4.csv` | yes | The course's gold standard for company names, used to check the harmonisation |
-| `results/` | yes | The results of the submitted run for Steps 3–5 |
+| `results/` | yes | The results of the submitted run, one subfolder each for Steps 0, 1, 2 and 6 |
 
 **What every column means:** [`docs/data_dictionary.md`](docs/data_dictionary.md).
 
@@ -117,7 +115,7 @@ They run without TIP.
 ├── tests/                unit tests and the check of the submitted results
 ├── docs/                 every choice and its reason, per step; appendix/ = sections of the technical appendix
 ├── outputs/              what a run writes (not in Git, except firm_map.csv)
-├── results/              the submitted results of Steps 3–5
+├── results/              the submitted results
 └── notebooks/            each member's exploration; not part of the pipeline
 ```
 

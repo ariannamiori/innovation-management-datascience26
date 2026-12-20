@@ -1,4 +1,11 @@
-# Final results of Steps 3–5 (locked 2026-12-15)
+# Results of the submitted run
+
+- **Steps 3–5** are in this folder, locked on 2026-12-15. The full run on TIP of 2026-12-20 gave the same files again, byte for byte.
+- **Steps 0, 1, 2 and 6** are in [`step0/`](step0/), [`step1/`](step1/), [`step2/`](step2/) and [`step6/`](step6/), from the run of 2026-12-20.
+
+What every column means: [`docs/data_dictionary.md`](../docs/data_dictionary.md).
+
+## Steps 3–5 (locked 2026-12-15)
 
 A copy of the final run on TIP (PATSTAT PROD). No script writes to this folder. **Use these files for Step 6, the deck and the appendix**, not your own `outputs/`. `tests/test_indicators.py` fails if the code or the config no longer gives these results.
 
@@ -22,4 +29,18 @@ A copy of the final run on TIP (PATSTAT PROD). No script writes to this folder. 
 
 **Before quoting a firm, read its `few_patents` and `stability` columns.** "acquisition target?" and "partner?" are first hints from the position on the quadrant; the decision is Step 6.
 
-The family-level tables from PATSTAT are not here: this repository is public.
+## Steps 0, 1, 2 and 6 (run of 2026-12-20)
+
+| Folder | What it holds | Used in the deck on |
+|---|---|---|
+| `step0/` | families kept at each stage of the search, families per technology, recovery of the 191 known families | slide 3 |
+| `step1/` | volume, growth, technology mix, filing offices, applicant countries, protection of Chinese families abroad; figures | slides 4 and 5 |
+| `step2/` | overview of the applications (`A…`), concentration, top applicants, entry and growing subfields (`B…`), Enel in the sector (`C…`); figures; `answers.md` sums them up | slides 7 and 8 |
+| `step6/` | `core_signals*.csv`: scope, size, experience and new combinations; `step6_enel_*.csv`: Enel's patents and what each company shares with them; `step6_specialisation.csv`: RTA and number of families in power conversion, batteries and inverters | slides 17 and 19 |
+
+Added after the run, from its own outputs:
+
+- `step6/step6_specialisation.csv`, calculated with `src/06_recommendation.py` on the Step 4 cache;
+- `step2/appendix_A1…A3_*.png`, figures A1–A3 of the appendix, drawn with `src/02_competition.py` from the tables `B02`, `B03` and `B05`.
+
+The family-level tables from PATSTAT are not here: this repository is public. For the same reason, two tables of Step 2 are left out: all applicants (`B03_all_applicants`, which can name private persons) and the list of Enel's families (`C06_client_families_summary`).

@@ -1,0 +1,5 @@
+level,role,With known country,Total eligible,Without known country
+family,applicant,4639,11860,7221
+family,inventor,4173,11860,7687
+application,applicant,10184,20560,10376
+application,inventor,8789,20560,11771

@@ -12,6 +12,7 @@ Run on TIP (needs the epo.tipdata package):
 
 Everything that changes between teams or sectors is in the CONFIG block below.
 All tables are saved to outputs/step2/tables and all figures to outputs/step2/figures.
+Figures A1-A3 of the technical appendix (section 2) are appendix_A1_*, appendix_A2_* and appendix_A3_*.png.
 Develop with ENV = "TEST", switch to "PROD" for the final numbers.
 """
 from __future__ import annotations
@@ -1033,6 +1034,74 @@ PEST = {
 }
 
 
+def appendix_figures(table_dir=TABLE_DIR):
+    """Figures A1-A3 of the technical appendix, drawn from the saved tables B02, B03 and B05."""
+    dark, orange, blue = "#002B49", "#EF7B00", "#4F7CA3"
+
+    # A1: concentration over time, HH on the left axis and CR4 on the right
+    conc = pd.read_csv(table_dir / "B02_concentration_over_time.csv")
+    windows = conc["window"].str.replace("-", "\u2013")
+    fig, ax = plt.subplots(figsize=(11, 5))
+    ax2 = ax.twinx()
+    lines = (ax.plot(windows, conc["HH"], color=dark, marker="o", lw=2.2, label="HH index (0\u20131 scale, left axis)")
+             + ax2.plot(windows, conc["CR4 (%)"], color=orange, marker="s", ls="-.", lw=2,
+                        label="CR4 share (%, right axis)"))
+    ax.set_ylim(0, conc["HH"].max() * 1.25)
+    ax2.set_ylim(0, conc["CR4 (%)"].max() * 1.25)
+    ax.set_xlabel(f"Priority year window (complete years, {YEAR_MIN}\u2013{LAST_COMPLETE_YEAR})")
+    ax.set_ylabel("Herfindahl\u2013Hirschman index (HH)", color=dark)
+    ax2.set_ylabel("Top-4 concentration ratio, CR4 (%)", color=orange)
+    ax.set_title(f"Market concentration: HH and CR4 ({IPR_TYPE} families, {YEAR_MIN}\u2013{LAST_COMPLETE_YEAR})")
+    cutoff = conc["window"].str[:4].astype(int).searchsorted(SPLIT_YEAR) - 0.5     # just before the window of 2015
+    ax.axvline(cutoff, color="grey", ls="--", lw=1)
+    ax.text(cutoff + 0.1, conc["HH"].max() * 1.12, f"Entrant cut-off ({SPLIT_YEAR})", color="dimgrey", fontsize=9)
+    ax.legend(handles=lines, loc="upper left", frameon=False)
+    for a in (ax, ax2):
+        a.spines["top"].set_visible(False)
+    save_fig(fig, "appendix_A1_concentration")
+
+    # A2: the largest applicants, incumbents against entrants
+    top = pd.read_csv(table_dir / "B03_top_applicants.csv").iloc[::-1]             # barh draws from the bottom
+    fig, ax = plt.subplots(figsize=(11, 6))
+    for status, color, label in (("incumbent", dark, f"incumbent (before {SPLIT_YEAR})"),
+                                 ("entrant", orange, f"entrant (from {SPLIT_YEAR})")):
+        keep = (top["status"] == status).to_numpy()
+        ax.barh(np.flatnonzero(keep), top["families"][keep], color=color, label=label)
+    ax.set_yticks(range(len(top)), top["applicant"])
+    for y, n in enumerate(top["families"]):
+        ax.text(n + top["families"].max() * 0.015, y, f"{n:,.0f}", va="center", fontsize=9)
+    ax.set_xlim(0, top["families"].max() * 1.12)
+    ax.set_xlabel(f"Unique DOCDB families ({IPR_TYPE}, {YEAR_MIN}\u2013{YEAR_MAX})")
+    ax.set_title(f"Top {len(top)} applicants: incumbents and entrants (cut-off {SPLIT_YEAR})")
+    ax.legend(loc="lower right", frameon=False)
+    ax.spines[["top", "right"]].set_visible(False)
+    save_fig(fig, "appendix_A2_top_applicants")
+
+    # A3: growth map of the technical subfields. EPO indexing codes (main group 2000 and above, e.g. H02J2101)
+    # describe aspects of an invention, not a technology, so they are left out
+    sub = pd.read_csv(table_dir / "B05_subfield_growth.csv", index_col="subfield")
+    past, recent = sub.columns[:2]
+    main_group = sub.index.str.extract(r"^[A-Z]\d{2}[A-Z](\d+)/", expand=False).astype(float)
+    sub = sub[(sub[past] >= 10) & (main_group < 2000)]
+    largest = sub.nlargest(12, recent)
+    fastest = sub[sub[recent] >= largest[recent].min() / 2].nlargest(2, "growth (%)")     # small ones are left unlabelled
+    fig, ax = plt.subplots(figsize=(11, 6))
+    ax.scatter(sub[recent], sub["growth (%)"], s=60, alpha=0.65, color=blue)
+    place = {"G06Q50/06": (-6, 9), "Y02E60/10": (8, 9), "H02J7/34": (-4, 8), "H02J3/28": (6, -12),
+             "H02J7/35": (7, -3), "Y02E10/56": (6, -12),
+             "Y02E10/76": (6, -12)}                                                # labels that would overlap
+    for name, row in pd.concat([largest, fastest]).groupby(level=0).first().iterrows():
+        ax.annotate(name, (row[recent], row["growth (%)"]), xytext=place.get(name, (6, 5)),
+                    textcoords="offset points", fontsize=9)
+    ax.axhline(0, color="grey", ls="--", lw=0.8)
+    periods = [c.replace("families ", "").replace("-", "\u2013") for c in (past, recent)]
+    ax.set_xlabel(f"Families in {periods[1]} (subfields with at least 10 families in {periods[0]})")
+    ax.set_ylabel("Growth (%)")
+    ax.set_title(f"Technical subfield growth map ({periods[1]} vs {periods[0]}, indexing codes excluded)")
+    ax.spines[["top", "right"]].set_visible(False)
+    save_fig(fig, "appendix_A3_subfield_growth")
+
+
 def pest_analysis():
     """5.4 PEST: written from sources outside PATSTAT. Edit PEST above and add references for every claim."""
     lines = [f"# PEST analysis · {SECTOR_NAME}\n"]
@@ -1168,6 +1237,7 @@ def main():
     entrants_and_incumbents(links, first_ever, complete)                   # 5.2
     in_sector = subfield_table(family_cpc)
     subfield_growth(in_sector)                                             # 5.3
+    appendix_figures()                                                     # appendix, figures A1-A3
     pest_analysis()                                                        # 5.4
     china_share(db, patstat, complete)
 

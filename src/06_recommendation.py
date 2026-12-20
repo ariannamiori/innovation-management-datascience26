@@ -10,14 +10,18 @@ Team 27 · Utility-scale energy storage · client Enel.
    plus a robustness check that adds Sungrow's name variants.
 2. Fit with the client: Enel's whole patent portfolio (all technologies), its CPC classes, and the CPC main
    groups it shares with each firm of the quadrant, in detail for the recommended firm.
+3. Specialisation in the technologies Enel lacks: Revealed Technological Advantage (Patel and Pavitt 1997) of each
+   firm of the quadrant in power conversion (H02M), batteries (H01M) and inverters (H02M7).
 
 Input   data/dataset_V6.csv (Step 0) · outputs/tables/firm_map.csv (harmonisation) · quadrant.csv (Step 5)
         outputs/tables/step4_families.csv, step4_family_firms.csv, step4_groups.csv (Step 4's cache)
         PATSTAT: tls201, tls206, tls207, tls224
 Output  outputs/tables/core_signals.csv, core_signals_top_subclasses.csv, core_signals_robustness.csv
         outputs/tables/step6_enel_classes.csv     Enel's families per CPC class (appendix 6.1)
+        outputs/tables/step6_enel_subfields.csv   Enel's families in the subfields of slide 8, all its patents
         outputs/tables/step6_enel_overlap.csv     CPC main groups shared with Enel, per firm of the quadrant (6.2)
         outputs/tables/step6_firm_groups.csv      the recommended firm's CPC main groups, shared or not (6.3)
+        outputs/tables/step6_specialisation.csv   families, share, active years and RTA per firm (6.2, 6.3, slide 19)
 
 Runs on TIP, from the top folder of the repo, after Steps 4 and 5:  python src/06_recommendation.py
 """
@@ -59,6 +63,7 @@ DATASET_FILE = ROOT / CFG["families_csv"]              # data/dataset_V6.csv
 TABLE_DIR = ROOT / "outputs/tables"
 
 TARGET_CLASSES = ["H02J", "H02M", "G01R", "H01M"]
+RTA_CLASSES = ["H02M", "H01M", "H02M7"]                # power conversion, batteries, inverters (AC/DC conversion)
 SLIDE2_SUBFIELDS = ["H02J3/32", "H02J3/38", "H02J3/00", "Y02E70/30", "Y02E10/56"]
 
 CATEGORIES = {
@@ -443,6 +448,7 @@ def run_enel_fit_and_comparison(patstat, db):
         .sort_values("families", ascending=False)
         .reset_index(drop=True)
     )
+    enel_slide2.to_csv(TABLE_DIR / "step6_enel_subfields.csv", index=False)
     for row in enel_slide2.itertuples(index=False):
         print(f"{row.cpc_code}: {int(row.families):,} unique families")
 
@@ -485,6 +491,7 @@ def run_enel_fit_and_comparison(patstat, db):
         cpc_enel_2010 = df_cpc_raw
 
     enel_groups_2010 = set(to_main_group_series(cpc_enel_2010["cpc_code"]).unique())
+    enel_groups_all = set(to_main_group_series(df_enel_cpc["cpc_code"]).unique())
 
     in_quad_window_fids = set(
         s4_fam[pd.to_numeric(s4_fam["priority_year"], errors="coerce").between(*years_window)]["docdb_family_id"]
@@ -527,6 +534,9 @@ def run_enel_fit_and_comparison(patstat, db):
             "quad_families": int(q_row.families),
             "step4_fam_win": len(f_ids_win),
             "n_groups_win": len(cand_groups),
+            # table 6.2: shared with any Enel patent, whatever its year, and added by the firm
+            "shared_enel_all_years": len(enel_groups_all & cand_groups),
+            "added_to_enel_all_years": len(cand_groups - enel_groups_all),
             "shared_enel_tot_2010": len(shared_tot_2010),
             "cov_enel_tot_pct": round(100 * len(shared_tot_2010) / max(len(cand_groups), 1), 1),
             "shared_enel_quad_2010": len(shared_quad_2010),
@@ -552,6 +562,7 @@ def run_enel_fit_and_comparison(patstat, db):
         print(
             f"{r['firm']} | quad={r['quadrant']} | advice={r['advice_detail']} | "
             f"quad_fam={r['quad_families']} | fam_win={r['step4_fam_win']} | groups_win={r['n_groups_win']} | "
+            f"shared_all_years={r['shared_enel_all_years']} | added={r['added_to_enel_all_years']} | "
             f"shared_tot={r['shared_enel_tot_2010']} ({r['cov_enel_tot_pct']}%) | "
             f"shared_quad={r['shared_enel_quad_2010']} ({r['cov_enel_quad_pct']}%) | "
             f"avg_yr={r['avg_priority_year']} | groups={r['shared_quad_group_ids']}"
@@ -600,6 +611,61 @@ def run_enel_fit_and_comparison(patstat, db):
         print(f"  Sungrow-only ({len(sg_only_codes)}): {', '.join(sg_only_codes) if sg_only_codes else '-'}")
 
 
+def specialisation(families, family_firms, groups, firms, window, classes=RTA_CLASSES):
+    """Revealed Technological Advantage (Patel and Pavitt 1997) of each firm in each CPC class or main group:
+    share of the firm's families in the class / share of all the sector's families in it. Above 1 = specialised.
+    rank_companies ranks the families in the class against every company of the sector, not only the firms given."""
+    year = families.drop_duplicates("docdb_family_id").set_index("docdb_family_id")["priority_year"]
+    year = year[pd.to_numeric(year, errors="coerce").between(*window)]
+    links = family_firms[family_firms["docdb_family_id"].isin(year.index)].drop_duplicates()
+    groups = groups[groups["docdb_family_id"].isin(year.index)]
+
+    rows = []
+    for cls in classes:
+        names = groups["group"].str[:4] if len(cls) == 4 else groups["group"]
+        in_class = set(groups.loc[names == cls, "docdb_family_id"])
+        sector_share = len(in_class) / len(year)
+        per_company = links[links["docdb_family_id"].isin(in_class)].groupby("firm")["docdb_family_id"].nunique()
+        for firm in firms:
+            ids = set(links.loc[links["firm"] == firm, "docdb_family_id"])
+            hits = ids & in_class
+            share = len(hits) / len(ids) if ids else 0.0
+            rows.append({
+                "cpc": cls,
+                "firm": firm,
+                "firm_families": len(ids),
+                "families_in_class": len(hits),
+                "share_of_firm_pct": round(100 * share, 1),
+                "share_of_sector_pct": round(100 * sector_share, 2),
+                "active_years": int(year.loc[sorted(hits)].nunique()),
+                "rta": round(share / sector_share, 2) if sector_share else None,
+                "rank_companies": int((per_company > len(hits)).sum()) + 1 if hits else None,
+            })
+    out = pd.DataFrame(rows)
+    out["rank_companies"] = out["rank_companies"].astype("Int64")
+    out["order"] = out["cpc"].map({c: i for i, c in enumerate(classes)})
+    return (out.sort_values(["order", "rta", "firm"], ascending=[True, False, True])
+            .drop(columns="order").reset_index(drop=True))
+
+
+def run_specialisation():
+    """RTA of the quadrant's firms, from Step 4's cache and the same window as the quadrant (2010-2025)."""
+    quad_file = ROOT / CFG["quadrant"]["output_csv"]
+    if not quad_file.exists():
+        quad_file = ROOT / "results/quadrant.csv"
+    window = (CFG["present_score"]["window"][0], CFG["future_score"]["newest_years"][1])
+    table = specialisation(
+        pd.read_csv(TABLE_DIR / "step4_families.csv"),
+        pd.read_csv(TABLE_DIR / "step4_family_firms.csv"),
+        pd.read_csv(TABLE_DIR / "step4_groups.csv"),
+        pd.read_csv(quad_file)["firm"].tolist(),
+        window,
+    )
+    table.to_csv(TABLE_DIR / "step6_specialisation.csv", index=False)
+    print(f"\n=== SPECIALISATION (RTA, families {window[0]}-{window[1]}) ===")
+    print(table.to_string(index=False))
+
+
 def main():
     patstat = PatstatClient(env=ENV)
     db = patstat.orm()
@@ -607,6 +673,7 @@ def main():
     try:
         run_core_signals(patstat, db)
         run_enel_fit_and_comparison(patstat, db)
+        run_specialisation()
     finally:
         try:
             db.remove()

@@ -15,6 +15,7 @@ outputs/tables/*
 # Small files the pipeline needs, and the submitted results
 !config/firms_to_score.csv
 !results/*.csv
+!results/step*/*.csv
 # 20 rows that show the format of the dataset (kickoff: "a small sample"); the dataset itself stays out
 !data/sample.csv
 # the course's gold standard for company names

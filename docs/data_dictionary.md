@@ -73,6 +73,8 @@ Shared columns: `level` (`family` or `application`), `scope` (the sector or all 
 | `B06_china_share.csv` | Share of families with a Chinese applicant, and with a filing in China |
 | `C01`–`C06` | Enel's own patents in the sector: names, rank, timing, technologies. `rta` above 1 means Enel is more specialised in a subfield than the sector. |
 
+Figures A1–A3 of the appendix (`outputs/step2/figures/appendix_A*.png`) are drawn from `B02`, `B03` and `B05`.
+
 ## 5. Step 3 · Present score · `present_scores.csv`
 
 One row per company, based on families with priority year 2010–2018. This file and those of Steps 4–5 in sections 6 and 7 are in `results/`.
@@ -174,6 +176,8 @@ One row per company, based on families with priority year 2010–2018. This file
 
 **`outputs/tables/step6_enel_classes.csv`**: Enel's whole patent portfolio, all technologies and years. `cpc_class` is the CPC subclass; `families` and `applns` are Enel's families and applications in it.
 
+**`outputs/tables/step6_enel_subfields.csv`**: Enel's families and applications in the five subfields of slide 8 (`cpc_code`), counted over all its patents, not only those in the storage dataset.
+
 **`outputs/tables/step6_enel_overlap.csv`**: one row per company of the quadrant, families with priority year 2010–2025.
 
 | Column | Meaning |
@@ -182,8 +186,21 @@ One row per company, based on families with priority year 2010–2018. This file
 | `advice_detail` | Step 5's first hint, with a note if the position rests on few patents |
 | `quad_families`, `step4_fam_win` | The company's families in Step 5 and in this comparison; the two are equal |
 | `n_groups_win` | CPC main groups of the company's families |
+| `shared_enel_all_years`, `added_to_enel_all_years` | How many of them Enel also has in any of its patents, and how many it does not have (appendix 6.2) |
 | `shared_enel_tot_2010`, `cov_enel_tot_pct` | How many of them Enel also has in any patent filed since 2010, and their share in % |
 | `shared_enel_quad_2010`, `cov_enel_quad_pct`, `shared_quad_group_ids` | The same, counting only Enel's storage families; the list of shared groups |
 | `avg_priority_year` | Average priority year of the company's families |
 
 **`outputs/tables/step6_firm_groups.csv`**: one row per CPC main group (`group`) of the recommended company, with its `category` in the appendix. The other columns say whether Enel has the group in any patent (`in_enel_all_years`), in patents filed since 2010 (`in_enel_since_2010`) and in its storage families (`in_enel_sector_families`).
+
+**`outputs/tables/step6_specialisation.csv`**: one row per company of the quadrant and technology, families with priority year 2010–2025.
+
+| Column | Meaning |
+|---|---|
+| `cpc` | `H02M` power conversion, `H01M` batteries, `H02M7` inverters (AC/DC conversion, a main group of H02M) |
+| `firm`, `firm_families` | Harmonised company name and its families |
+| `families_in_class`, `share_of_firm_pct` | The company's families in this technology, and their share in % |
+| `share_of_sector_pct` | The share of this technology in all the sector's families, in % |
+| `active_years` | Number of priority years with at least one such family |
+| `rta` | Revealed Technological Advantage: the company's share divided by the sector's share. Above 1 = specialised. |
+| `rank_companies` | Rank by `families_in_class` among all companies of the sector, also those outside the quadrant; empty if the company has none |
