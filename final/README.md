@@ -70,7 +70,6 @@ Each script describes its inputs, outputs and options at the top of the file. Ha
 - [ ] **Companies of Step 6 in the config:** move the list in the CONFIG block of `06_recommendation.py` to `config/sector.yaml`.
 - [ ] **Step 0 query in the config:** move the CPC codes and keywords from `00_dataset.py` to `config/sector.yaml`. The kickoff asks for query, windows and weights in one file.
 - [ ] **Step 0 validation file:** commit the hand-labelled sample of 100 families (`dataset_from2000_semantic_random_100.csv`; Step 0 reads it from `outputs/step0/supporting/`), because the precision cannot be reproduced without it.
-- [ ] **Data:** add the data dictionary and a small sample of the extract (see [Data](#data)).
 - [ ] **Shared helpers:** remove the unused stubs in `src/common.py`, or fill them in.
 
 ## Data
@@ -80,14 +79,15 @@ The repository is public, so PATSTAT extracts stay on TIP and are not committed.
 | File | In Git | What it is |
 |---|---|---|
 | `data/dataset_V6.csv` | no | The cleaned extract from Step 0. It has one row per DOCDB family (28,388 families, first filed in 2000 or later), with one representative application and its title and abstract. Later steps only need the column `docdb_family_id`. |
+| `data/sample.csv` | yes | 20 real rows of the extract with shortened abstracts, to show the format |
 | `data/families.csv` | no | An earlier family list (v4, 6,838 families), kept for comparison |
 | `outputs/tables/step4_*.csv` | no | Step 4's cache from PATSTAT. With it, Steps 4–5 and the appendix checks run without TIP. |
 | `outputs/tables/firm_map.csv` | yes | Applicant name → company, with the rule and the evidence for each merge |
-| `config/firms_to_score.csv` | yes | The 18 companies of the quadrant |
+| `config/firms_to_score.csv` | yes | The 21 companies proposed for scoring; 18 have families in 2010–2018 and are in the quadrant |
 | `../tutorial_1/PATSTAT_500_label_datav4.csv` | yes | The course's gold standard for company names, used to check the harmonisation |
 | `results/` | yes | The results of the submitted run for Steps 3–5 |
 
-*Data dictionary and sample: to be added, as `docs/data_dictionary.md` and `data/sample.csv`.*
+**What every column means:** [`docs/data_dictionary.md`](docs/data_dictionary.md).
 
 ## Configuration
 

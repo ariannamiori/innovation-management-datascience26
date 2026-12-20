@@ -7,6 +7,8 @@ outputs/
 *.csv
 !final/config/firms_to_score.csv
 !final/results/*.csv
+# 20 rows that show the format of the dataset (kickoff: "a small sample"); the dataset itself stays out
+!final/data/sample.csv
 # the firm map (applicant name -> firm): every step needs it, the rest of outputs/ stays ignored
 !final/outputs/
 final/outputs/*
