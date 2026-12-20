@@ -4,7 +4,7 @@ Team 27 · Utility-scale energy storage · client Enel
 
 Method: course notebook 50_predicting_future_value.ipynb, section 8 (draw_quadrant), and the kickoff (Deck Step 3:
 "map the actors on the quadrant"; bubble size = number of families, the recommended firm highlighted). Every
-choice and its reason: docs/05_quadrant.md.
+choice and its reason: technical appendix, section 5.
 
     1. joins the present score (Step 3) and the future score (Step 4) of the same firms
     2. cuts both axes at the median of the firms (notebook 50) and labels each firm: Leader (high/high),
@@ -20,7 +20,7 @@ Input   outputs/tables/present_scores.csv, present_scores_robustness.csv (Step 3
         bubbles; without them the bubbles use Step 3's families) · config/sector.yaml (quadrant, recommendation)
 Output  outputs/tables/quadrant.csv            one row per firm: scores, families, quadrant, advice, stability
         outputs/tables/quadrant_stability.csv  the quadrant of each firm in every setting
-        outputs/figures/step5_magic_quadrant.png        the full figure (docs, appendix)
+        outputs/figures/step5_magic_quadrant.png        the full figure (appendix)
         outputs/figures/step5_magic_quadrant_deck.png   the same quadrant at slide size, with plain labels
 
 No PATSTAT query: it only reads the outputs of Steps 3 and 4. From the top folder of the repo:

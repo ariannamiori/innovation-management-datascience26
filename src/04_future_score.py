@@ -3,7 +3,7 @@ Step 4 · Future score: which firms file today the inventions that will matter t
 Team 27 · Utility-scale energy storage · client Enel
 
 Method: course notebook 50_predicting_future_value.ipynb (notebook 50) and the lecture "Predicting future value",
-from the patent perspective. Every choice and its reason: docs/04_future_score.md. The run prints the numbers
+from the patent perspective. Every choice and its reason: technical appendix, section 4. The run prints the numbers
 behind each choice.
 
     1. one row per family: the ingredients known when it is first published (notebook 50, section 4)
@@ -51,7 +51,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 from common import CONFIG_PATH, load_config
-from harmonize_firms import firm_of          # psn_name -> firm (docs/harmonize_firms.md)
+from harmonize_firms import firm_of          # psn_name -> firm (appendix 1.5)
 
 step3 = importlib.import_module("03_present_score")   # load_family_ids, state_firms: the same rules as Step 3
 
@@ -193,7 +193,7 @@ def split_cpc(cpc: pd.DataFrame) -> pd.DataFrame:
 
 def technologies(cpc: pd.DataFrame) -> pd.DataFrame:
     """The CPC codes that are technologies: no indexing codes (main group 2000 and above, notebook 4.5) and no
-    section Y (tags such as Y02E, on most of our families: docs)."""
+    section Y (tags such as Y02E, on most of our families: appendix 4.3)."""
     c = split_cpc(cpc)
     number = pd.to_numeric(c.group.str[4:], errors="coerce")
     return c[(number < 2000) & (c.section != "Y")]
@@ -316,7 +316,7 @@ def text_novelty(abstracts: pd.Series, priority_year: pd.Series, k: int = 5, ngr
     period, so the raw value falls with the year: the ingredient is its percentile within the priority year
     (0 = the least novel of its year, 1 = the most). Missing without an English abstract or with fewer than 10 k
     earlier abstracts. The terms: `ngrams` (1, 1) = single words, as Kelly et al.; (1, 2) adds word pairs.
-    `max_features` keeps the most frequent terms. The run uses the config's (chosen with --text-check, docs);
+    `max_features` keeps the most frequent terms. The run uses the config's (chosen with --text-check, appendix 4.3);
     `last_year` stops early (the check needs only the years up to the validation years)."""
     from sklearn.feature_extraction.text import TfidfVectorizer
     years = priority_year.reindex(abstracts.index).dropna().astype(int)
@@ -462,7 +462,7 @@ def add_target(feat: pd.DataFrame, cfg=CONFIG) -> pd.DataFrame:
 
 
 def print_checks(feat: pd.DataFrame, cfg=CONFIG) -> None:
-    """The numbers behind the choices of the docs: groups, burn-in, target per year, drift, offices."""
+    """The numbers behind the choices of the appendix: groups, burn-in, target per year, drift, offices."""
     by_year = feat.groupby("priority_year").agg(
         role=("role", "first"), families=("y", "size"), new_pair_pct=("new_pair", "mean"),
         zero_citations_pct=("fwd", lambda s: (s == 0).mean() if s.notna().any() else np.nan),
@@ -641,7 +641,7 @@ def models_stage(feat: pd.DataFrame, kept: list[str] = ()) -> dict:
     best_baseline = table.loc[list(baselines), "average_precision"].max()
     print(f"Best model: {best} (AP {table.at[best, 'average_precision']:.3f}, best baseline {best_baseline:.3f})")
     if table.at[best, "average_precision"] <= best_baseline:
-        print("WARNING: the best model does not beat a baseline. Notebook 6.6: use the baseline (docs).")
+        print("WARNING: the best model does not beat a baseline. Notebook 6.6: use the baseline.")
     logit = next(n for n in reversed(list(models)) if n.startswith("Logistic regression"))   # with the extras if kept
     imp = importance(models[logit], X_test[columns[logit]])
     print(f"\n{logit}, mean |SHAP| on the test years (notebook 6.7):")

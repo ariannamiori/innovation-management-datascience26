@@ -206,7 +206,7 @@ def top_subclasses(fam, cpc, firms=FIRMS, n=5):
 def name_variants(fam, keywords=("SUNGROW", "PANASONIC", "DELTA ELECTRONICS")):
     """Families per firm label that contains a keyword. Shows how large the labels are that the harmonisation
     map keeps apart (names outside the map, joint ventures). Do not merge them by hand: the team rule is
-    'rules only' (appendix section 5); list the size in the limitations instead."""
+    'rules only' (appendix section 1.5); list the size in the limitations instead."""
     out = {}
     for kw in keywords:
         m = fam[fam["applicant"].astype(str).str.upper().str.contains(kw, na=False)]

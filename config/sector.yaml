@@ -1,6 +1,6 @@
 # Team 27 · Utility-scale energy storage · client Enel
 # One place for every design choice of the pipeline (kickoff: "config, not hard-coding").
-# Each value is justified in docs/ (Step 3: docs/03_present_score.md).
+# Each value is justified in the technical appendix (Step 3: section 3).
 
 sector: Utility-scale energy storage   # labels only
 client: Enel
@@ -42,7 +42,7 @@ investable:                  # Steps 3-5: only firms Enel can buy or partner wit
     SHANGHAI MUNICIPAL ELECTRIC POWER: State Grid Shanghai
     KOREA ELECTRIC POWER: KEPCO, majority owned by the Korean state
     XIAN THERMAL POWER RESEARCH INSTITUTE: China Huaneng Group (central SOE)
-    # added 2026-12-09 from Step 4's candidate list (docs/04_future_score.md); "co-filed" = share of its 2023-25 families
+    # added 2026-12-09 from Step 4's candidate list (appendix 4); "co-filed" = share of its 2023-25 families
     SHANGHAI INVESTIGATION DESIGN AND RESEARCH INSTITUTE: SIDRI, controlled by China Three Gorges since 2013
     CHINA YANGTZE POWER: listed arm of China Three Gorges (central SOE)
     PINGGAO: State Grid, since 2021 China Electrical Equipment Group (central SOE)
@@ -70,13 +70,13 @@ investable:                  # Steps 3-5: only firms Enel can buy or partner wit
     CHINA XD ELECTRIC: China XD Group, China Electrical Equipment Group (central SOE)
     CSG EHV POWER TRANSMISSION: China Southern Power Grid (central SOE)
     HUBEI FANGYUAN DONGLI ELECTRIC POWER SCIENTIFIC RESEARCH: State Grid Hubei (co-filed 10 of 10 with State Grid)
-    # added 2026-12-15, final check of the 15 best (docs/04_future_score.md): the first was among them, the others just below
+    # added 2026-12-15, final check of the 15 best (appendix 4): the first was among them, the others just below
     ZHONGNENG ZHIXIN TECHNOLOGY INDUSTRY DEVELOPMENT: controlled by EPPEI, China Energy Engineering group (central SOE)
     CHINA HUADIAN ENGINEERING: China Huadian group (central SOE)
     HUNAN ELECTRIC POWER DESIGN INSTITUTE OF CHINA ENERGY EGINEERING: China Energy Engineering group (central SOE)
     HUNAN DISASTER PREVENTION TECHNOLOGY: State Grid Hunan (co-filed 5 of 5 with State Grid)
 
-present_score:               # Step 3 · src/03_present_score.py · the reason for every value: docs/03_present_score.md
+present_score:               # Step 3 · src/03_present_score.py · the reason for every value: appendix 3
   firms_csv: config/firms_to_score.csv   # the quadrant's firms (Steps 3-5): the 10 largest + Step 4's private candidates
   output_csv: outputs/tables/present_scores.csv   # _robustness and _excluded are written next to it
   window: [2010, 2018]       # priority years scored (tutorial 4)
@@ -88,7 +88,7 @@ present_score:               # Step 3 · src/03_present_score.py · the reason f
   weights: {volume: 0.25, influence: 0.25, success: 0.25, globalization: 0.25}   # equal
   method: mean               # mean: indicator / its mean (100 = average firm) · rrf: reciprocal rank fusion
 
-future_score:                # Step 4 · src/04_future_score.py · notebook 50 (tutorial 5) · reasons: docs/04_future_score.md
+future_score:                # Step 4 · src/04_future_score.py · notebook 50 (tutorial 5) · reasons: appendix 4
   output_csv: outputs/tables/future_scores.csv   # the quadrant's firms; _all, _evaluation, _horizons, _extras next to it
   cache: outputs/tables/step4_families.csv       # family table built on TIP (step4_family_firms.csv, step4_abstracts.csv,
                                                  # step4_groups.csv next to it)
@@ -102,12 +102,12 @@ future_score:                # Step 4 · src/04_future_score.py · notebook 50 (
   train_years: [2011, 2018]    # the 8 years before test, as in the notebook
   test_years: [2019, 2022]     # the 4 labelled years right before the newest (2022 + 3 = 2025)
   newest_years: [2023, 2025]   # the last 3 priority years published; 2026 is mostly unpublished
-  # --- two extra ingredients from the kickoff (docs: kept only if they help on the validation years)
+  # --- two extra ingredients from the kickoff (appendix 4.3: kept only if they help on the validation years)
   extras: [text_novelty, hot_subfield]   # Kelly et al. (2021) text novelty; early filing in hot subfields
   validation_years: [2017, 2018]   # the last 2 train years: the extras are judged here, never on the test years
   text_neighbours: 5           # text novelty = 1 - mean similarity to the 5 most similar earlier abstracts
   text_ngrams: [1, 2]          # words and word pairs, the 15,000 most frequent: the best of 4 variants on the
-  text_max_features: 15000     #   validation years (--text-check, docs); Kelly et al.: words [1, 1], no cap
+  text_max_features: 15000     #   validation years (--text-check, appendix 4.3); Kelly et al.: words [1, 1], no cap
   hot_window: 5                # hot subfield: growth of a CPC group between two 5-year windows (tutorial 1, 5.3)
   # --- from families to firms (notebook 50, sections 5 and 7)
   aggregation: top3            # mean, sum, top_decile, max or top3 of the predicted probabilities
@@ -115,14 +115,14 @@ future_score:                # Step 4 · src/04_future_score.py · notebook 50 (
   rule_weights: {novelty: 0.2, far_novelty: 0.2, growth: 0.2, originality: 0.2, science: 0.2}   # equal
   future: prediction-based     # the x-axis: prediction-based (notebook 50 default) or rule-based
 
-quadrant:                    # Step 5 · src/05_quadrant.py · notebook 50, section 8 · reasons: docs/05_quadrant.md
+quadrant:                    # Step 5 · src/05_quadrant.py · notebook 50, section 8 · reasons: appendix 5
   output_csv: outputs/tables/quadrant.csv        # _stability.csv written next to it
   figure: outputs/figures/step5_magic_quadrant.png
   split: median              # where the axes are cut: median of the scored firms (notebook 50) or average (100)
   large_groups:              # too large for Enel to buy (notebook 50, LARGE): a Visionary among them is a partner
     # the incumbents of Step 3: conglomerates with a storage business (Sanyo belongs to Panasonic, LSIS to LS Group)
     [PANASONIC, SAMSUNG SDI, GENERAL ELECTRIC, TOSHIBA, NEC, HITACHI, LSIS, KYOCERA, SIEMENS, SANYO ELECTRIC,
-    # and firms worth more than half of Enel (~110 bn USD in 2026): buying one is a merger, not a takeover (docs)
+    # and firms worth more than half of Enel (~110 bn USD in 2026): buying one is a merger, not a takeover (appendix 5.3)
      CONTEMPORARY AMPEREX TECHNOLOGY,   # CATL ~250 bn USD
      DELTA ELECTRONICS,                 # ~130 bn USD
      MIDEA,                             # ~90-97 bn USD

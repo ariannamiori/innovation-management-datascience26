@@ -10,7 +10,7 @@ The pipeline works with PATSTAT on the EPO Technology Intelligence Platform (TIP
 - places them on a Magic Quadrant;
 - gathers the evidence behind the recommendation to Enel.
 
-Every number and figure in the deck comes from this repository. Every choice is explained in the technical appendix, and the files in `docs/` repeat these explanations next to the code.
+Every number and figure in the deck comes from this repository. Every choice is explained in the technical appendix, which is submitted with the deck.
 
 ## Run everything
 
@@ -46,15 +46,15 @@ A run writes to `outputs/`, which is not in Git. The results of the submitted ru
 
 | Step | Script | Runs on | Main output | Explained in |
 |---|---|---|---|---|
-| 0 · Dataset | `src/00_dataset.py` | TIP | the cleaned extract: one row per patent family | appendix 1–3 |
-| 1 · Sector description | `src/01_description.py` | TIP | `step1/`: volume, growth, technology mix, filing offices, applicant countries | appendix 4 |
-| Harmonisation | `src/export_firm_names.py`, then `src/harmonize_firms.py` | TIP, then anywhere | `outputs/tables/firm_map.csv`: applicant name → company | `docs/harmonize_firms.md`, appendix 5 |
-| 2 · Competition | `src/02_competition.py` | TIP | `step2/`: top applicants, concentration, entry and exit, growing subfields, Enel's own profile | top of the script |
-| 3 · Present score | `src/03_present_score.py` | TIP | `present_scores.csv`, `step3_present_score.png` | `docs/03_present_score.md`, appendix 6 |
-| 4 · Future score | `src/04_future_score.py` | TIP the first time (builds a cache), then anywhere | `future_scores.csv`, `step4_*.png` | `docs/04_future_score.md`, appendix 7 |
-| 5 · Magic Quadrant | `src/05_quadrant.py` | anywhere | `quadrant.csv`, `step5_magic_quadrant*.png` | `docs/05_quadrant.md`, appendix 8 |
+| 0 · Dataset | `src/00_dataset.py` | TIP | the cleaned extract: one row per patent family | appendix 1.1–1.3 |
+| 1 · Sector description | `src/01_description.py` | TIP | `step1/`: volume, growth, technology mix, filing offices, applicant countries | appendix 1.4 |
+| Harmonisation | `src/export_firm_names.py`, then `src/harmonize_firms.py` | TIP, then anywhere | `outputs/tables/firm_map.csv`: applicant name → company | appendix 1.5 |
+| 2 · Competition | `src/02_competition.py` | TIP | `step2/`: top applicants, concentration, entry and exit, growing subfields, Enel's own profile | top of the script, appendix 2 |
+| 3 · Present score | `src/03_present_score.py` | TIP | `present_scores.csv`, `step3_present_score.png` | appendix 3 |
+| 4 · Future score | `src/04_future_score.py` | TIP the first time (builds a cache), then anywhere | `future_scores.csv`, `step4_*.png` | appendix 4 |
+| 5 · Magic Quadrant | `src/05_quadrant.py` | anywhere | `quadrant.csv`, `step5_magic_quadrant*.png` | appendix 5 |
 | 6 · Recommendation | `src/06_recommendation.py` | TIP | `core_signals.csv`: scope, size, experience and new combinations of the compared companies; `step6_*.csv`: Enel's patents, what each company shares with them, and how specialised each company is (RTA) | top of the script, appendix 6 |
-| Appendix checks | `src/appendix_checks.py` | anywhere (some parts need the TIP caches) | `docs/appendix/appendix_checks.txt` | appendix 5–8 |
+| Appendix checks | `src/appendix_checks.py` | anywhere (some parts need the TIP caches) | `outputs/appendix_checks.txt`; submitted run: `results/run_appendix_checks.txt` | appendix 1.5 and 3–5 |
 
 The PEST analysis (Step 2) is desk research with cited sources. It is in the deck and the appendix and has no code.
 
@@ -83,7 +83,7 @@ PATSTAT extracts stay on TIP and are not committed.
 | `data/PATSTAT_500_label_datav4.csv` | yes | The course's gold standard for company names, used to check the harmonisation |
 | `results/` | yes | The results of the submitted run, one subfolder each for Steps 0, 1, 2 and 6 |
 
-**What every column means:** [`docs/data_dictionary.md`](docs/data_dictionary.md).
+**What every column means:** [`data/data_dictionary.md`](data/data_dictionary.md).
 
 ## Configuration
 
@@ -109,10 +109,9 @@ They run without TIP.
 ├── run_all.py            one command for the whole pipeline
 ├── requirements.txt      versions of the final run (Python 3.12 on TIP)
 ├── config/               sector.yaml (every choice), firms_to_score.csv
-├── data/                 sample and gold standard; the cleaned extract goes here (not in Git)
+├── data/                 data dictionary, sample and gold standard; the cleaned extract goes here (not in Git)
 ├── src/                  one script per step, numbered in run order
 ├── tests/                unit tests and the check of the submitted results
-├── docs/                 every choice and its reason, per step; appendix/ = sections of the technical appendix
 ├── outputs/              what a run writes (not in Git, except firm_map.csv)
 ├── results/              the submitted results
 └── notebooks/            each member's exploration; not part of the pipeline
@@ -124,4 +123,4 @@ They run without TIP.
 
 ## Use of generative AI
 
-The contributions of each member and the use of generative AI are described in the technical appendix, section 10.
+The contributions of each member and the use of generative AI are described in the technical appendix, section "Contributions and use of generative AI".

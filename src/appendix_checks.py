@@ -1,20 +1,21 @@
 """
-Appendix checks: the numbers of docs/appendix/ that the five steps do not print themselves
+Appendix checks: the numbers of the technical appendix that the five steps do not print themselves
 Team 27 · Utility-scale energy storage · client Enel
 
 Nothing here changes a result. The script reads the locked files of results/, reruns the code of the steps with one
-thing changed at a time, and writes what it finds to docs/appendix/appendix_checks.txt.
+thing changed at a time, and writes what it finds to outputs/appendix_checks.txt
+(the submitted run: results/run_appendix_checks.txt).
 
-    4 · harmonisation   firms, precision, recall and F1 after each stage, and with one rule removed
-    6 · present score   rank range over the robustness settings, leave one firm out
-    7 · future score    the model without each group of ingredients, families filed only in China against the others,
+  1.5 · harmonisation   firms, precision, recall and F1 after each stage, and with one rule removed
+    3 · present score   rank range over the robustness settings, leave one firm out
+    4 · future score    the model without each group of ingredients, families filed only in China against the others,
                         the firms' order under other aggregations and without the families filed only in China
-    8 · quadrant        stability per axis, leave one firm out, the cut at the average instead of the median
+    5 · quadrant        stability per axis, leave one firm out, the cut at the average instead of the median
 
-Input   results/ (in git) for 6 and 8. Part 4 also needs outputs/tables/firm_names.csv and firm_name_families.csv
-        (src/export_firm_names.py), part 7 and the bubbles step4_families.csv and step4_family_firms.csv
+Input   results/ (in git) for parts 3 and 5. Part 1.5 also needs outputs/tables/firm_names.csv and firm_name_families.csv
+        (src/export_firm_names.py), part 4 and the bubbles step4_families.csv and step4_family_firms.csv
         (src/04_future_score.py): they come from PATSTAT and are not in git. Without them the part is skipped.
-        Part 7 uses notebook 50's 12 ingredients, without text novelty, so the abstracts are not needed.
+        Part 4 uses notebook 50's 12 ingredients, without text novelty, so the abstracts are not needed.
 
 Run from the top folder of the repo:  python src/appendix_checks.py          (a few minutes)
 """
@@ -31,7 +32,7 @@ import pandas as pd
 SRC = Path(__file__).resolve().parent
 ROOT = SRC.parent
 sys.path.insert(0, str(SRC))
-TABLES, RESULTS, OUT = ROOT / "outputs/tables", ROOT / "results", ROOT / "docs/appendix/appendix_checks.txt"
+TABLES, RESULTS, OUT = ROOT / "outputs/tables", ROOT / "results", ROOT / "outputs/appendix_checks.txt"
 lines: list[str] = []
 
 
@@ -47,7 +48,7 @@ def has(*names) -> bool:
     return not missing
 
 
-# --------------------------------------------------------------------------- 4 · harmonisation
+# --------------------------------------------------------------------------- 1.5 · harmonisation
 NO_VARIANT = ("if len(key[a].split()) >= 2 and starts_with", "if False and starts_with")
 NO_IDS = ('for col, id_name in (("han_id", "han_name"), ("doc_std_name_id", "doc_std_name")):',
           "for col, id_name in ():")
@@ -91,7 +92,7 @@ def harmoniser(changes) -> types.ModuleType:
 
 
 def check_harmonisation() -> None:
-    say("=== Section 5 · harmonisation of applicant names ===")
+    say("=== Section 1.5 · harmonisation of applicant names ===")
     if not has("firm_names.csv", "firm_name_families.csv"):
         return
     names = pd.read_csv(TABLES / "firm_names.csv")
@@ -112,9 +113,9 @@ def check_harmonisation() -> None:
         say(pd.DataFrame(rows).T.astype({"firms": int, **{f: int for f in shown}}).to_string())
 
 
-# --------------------------------------------------------------------------- 6 · present score
+# --------------------------------------------------------------------------- 3 · present score
 def check_present() -> None:
-    say("\n=== Section 6 · present score ===")
+    say("\n=== Section 3 · present score ===")
     step3 = importlib.import_module("03_present_score")
     firms = pd.read_csv(RESULTS / "present_scores.csv", index_col="firm")
     ranks = pd.read_csv(RESULTS / "present_scores_robustness.csv", index_col="firm")
@@ -129,7 +130,7 @@ def check_present() -> None:
         f"({min(out, key=out.get)})")
 
 
-# --------------------------------------------------------------------------- 7 · future score
+# --------------------------------------------------------------------------- 4 · future score
 GROUPS = {
     "team": ["n_inventors", "n_applicants", "academic"],
     "filing strategy": ["family_size_pub", "pct_pub"],
@@ -146,7 +147,7 @@ def moved(locked: pd.Series, other: pd.Series) -> str:
 
 
 def check_future() -> None:
-    say("\n=== Section 7 · future score ===")
+    say("\n=== Section 4 · future score ===")
     locked = pd.read_csv(RESULTS / "future_scores.csv", index_col="firm")
     say("Other ways to combine a firm's families, against the top 3 (firms right of the median):")
     for a in ["mean", "max", "top_decile", "sum", "rule_based"]:
@@ -193,9 +194,9 @@ def check_future() -> None:
         say(f"  {label:36s} Spearman {firm.top3.corr(locked.top3, method='spearman'):.2f} · {moved(locked.top3, firm.top3)}")
 
 
-# --------------------------------------------------------------------------- 8 · quadrant
+# --------------------------------------------------------------------------- 5 · quadrant
 def check_quadrant() -> None:
-    say("\n=== Section 8 · Magic Quadrant ===")
+    say("\n=== Section 5 · Magic Quadrant ===")
     step5 = importlib.import_module("05_quadrant")
     q = pd.read_csv(RESULTS / "quadrant.csv", index_col="firm")
     settings = pd.read_csv(RESULTS / "quadrant_stability.csv", index_col="firm").reindex(q.index)

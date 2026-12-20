@@ -1,4 +1,4 @@
-=== Section 5 · harmonisation of applicant names ===
+=== Section 1.5 · harmonisation of applicant names ===
 5,336 psn_name, 6,004 han_name, 17,425 families
 
 Each stage added (firms; gold standard; families of five firms, 0 = no firm with that label):
@@ -20,7 +20,7 @@ ids without the name check                      4277      0.984   0.899  0.940  
 no joint-venture exception                      4303      0.968   0.907  0.937        4085      219            0       89      137
 alternative: rest of the name must be generic   4757      0.993   0.034  0.066        3333      219           68        4       97
 
-=== Section 6 · present score ===
+=== Section 3 · present score ===
 Rank of each firm: ours, and the range over ours and the 8 other settings
                                                            ours  best  worst
 firm                                                                        
@@ -45,7 +45,7 @@ MIDEA                                                        18    17     18
 
 Leave one firm out: lowest Spearman correlation with our order 0.990 (PANASONIC)
 
-=== Section 7 · future score ===
+=== Section 4 · future score ===
 Other ways to combine a firm's families, against the top 3 (firms right of the median):
   mean        Spearman 0.80 · out: - · in: -
   max         Spearman 0.92 · out: - · in: -
@@ -73,7 +73,7 @@ Top 3 per firm with the 12-ingredient boosted trees, against the final score:
   without families filed only in China Spearman 0.94 · out: - · in: -
   without the filing strategy          Spearman 0.88 · out: BEIJING GOLDWIND SCIENCE AND CREATION WINDPOWER EQUIPMENT, GENERAL ELECTRIC · in: SIEMENS, TOSHIBA
 
-=== Section 8 · Magic Quadrant ===
+=== Section 5 · Magic Quadrant ===
 Share of the 54 settings per quadrant, and on the upper and the right side:
                                                            Leader  Challenger  Visionary  Niche player  upper  right          ours
 firm                                                                                                                              

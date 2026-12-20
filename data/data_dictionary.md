@@ -122,7 +122,7 @@ One row per company, based on families with priority year 2010–2018. This file
 | `lift` | `average_precision` against a random pick |
 | `best` | The model used for the score |
 
-`future_scores_horizons.csv`, `_extras.csv` and `_text_check.csv` hold the average precision of further checks, explained in `docs/04_future_score.md`.
+`future_scores_horizons.csv`, `_extras.csv` and `_text_check.csv` hold the average precision of further checks, explained in the technical appendix, sections 4.3 and 4.5.
 
 **`outputs/tables/step4_families.csv`** (not in Git): one row per family, the input of the model.
 

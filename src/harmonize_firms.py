@@ -4,7 +4,7 @@ Team 27 · Utility-scale energy storage · client Enel
 
 Two names become one firm only when the names themselves show it. Nothing is merged by hand, so a rename
 (LSIS -> LS ELECTRIC) or a spin-off (LG CHEM -> LG ENERGY SOLUTION) stays two firms. Every rule is explained,
-with its effect, in docs/harmonize_firms.md.
+with its effect, in the technical appendix, section 1.5.
 
     0. clean       tutorial 1 methods A and B (cleanco, then the legal-form dictionary), after: upper case, accents
                    and full-width letters to ASCII, text in brackets dropped ("IHI (ISHIKAWAJIMA-HARIMA ...)" -> IHI)

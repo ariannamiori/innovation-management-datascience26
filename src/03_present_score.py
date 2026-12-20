@@ -3,7 +3,7 @@ Step 3 · Present score
 Team 27 · Utility-scale energy storage · client Enel
 
 Method: course notebook 40_present_value_score.ipynb and the kickoff (Deck Step 3). Every choice and its reason:
-docs/03_present_score.md. The run prints the numbers behind each choice.
+technical appendix, section 3. The run prints the numbers behind each choice.
 
     1. read the sector's families (Step 0) and fetch from PATSTAT: applications, CPC codes, applicants, citations
     2. keep the window and the largest firms Enel can buy or partner with (no state firms, no universities)
@@ -31,7 +31,7 @@ import numpy as np
 import pandas as pd
 
 from common import CONFIG_PATH, load_config
-from harmonize_firms import firm_of          # psn_name -> firm (docs/harmonize_firms.md)
+from harmonize_firms import firm_of          # psn_name -> firm (appendix 1.5)
 
 ROOT = CONFIG_PATH.parents[1]                # top folder of the repo: the paths in the config are relative to it
 ORANGE, BLUE = "#EF7B00", "#4F7CA3"          # notebook 50 colours, as in Steps 4 and 5
@@ -319,7 +319,7 @@ def robustness(firms: pd.DataFrame, cfg=CONFIG) -> pd.DataFrame:
 # --------------------------------------------------------------------------- 6. figure
 def plot_scores(firms: pd.DataFrame, path: Path, cfg=CONFIG, notes: pd.Series | None = None) -> None:
     """The ranking as bars (columns score and families). Blue = the largest firms of the window (n_firms), orange =
-    the firms the shortlist adds because they grew after the window (docs/03_present_score.md).
+    the firms the shortlist adds because they grew after the window (appendix 3.2).
     notes: a number per firm, in brackets after its score (Step 4: the newest families)."""
     import matplotlib
     matplotlib.use("Agg")
